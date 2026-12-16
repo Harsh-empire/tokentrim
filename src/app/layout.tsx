@@ -13,6 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || "https://tokentrim-ten.vercel.app"
+  ),
   title: "TokenTrim: Free LLM Cost Optimizer by Meterline",
   description:
     "Calculate how much your team can save on LLM APIs via model downgrades, prompt caching, batch pricing, routing, and committed-use discounts.",
