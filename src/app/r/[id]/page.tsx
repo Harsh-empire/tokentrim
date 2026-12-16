@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ResultsView } from "@/components/ResultsView";
@@ -5,6 +6,50 @@ import { WorkloadReport } from "@/lib/cost-engine";
 import { getSupabaseServerClient } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const saved = await loadPublicReport(id);
+
+  if (!saved) {
+    return {
+      title: "Report Not Found | TokenTrim",
+      description: "Free LLM cost optimization calculator by Meterline.",
+    };
+  }
+
+  const annual = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(saved.result.totalAnnualSavings);
+
+  const title = `You could save ${annual}/yr on LLM costs | TokenTrim`;
+  const description = `Optimise monthly LLM spend from $${Math.round(
+    saved.result.totalCurrentMonthlyCost
+  )}/mo to $${Math.round(
+    saved.result.totalOptimisedMonthlyCost
+  )}/mo using model downgrades, prompt caching, and batching.`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+  };
+}
 
 export async function loadPublicReport(
   id: string
