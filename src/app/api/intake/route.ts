@@ -6,9 +6,8 @@ import {
   INTAKE_MODEL_INPUT_PRICE_PER_M,
   INTAKE_MODEL_OUTPUT_PRICE_PER_M,
   MAX_INTAKE_INPUT_CHARS,
-  canSpendInMemory,
-  checkAndRecordMemoryRateLimit,
-  recordSpendInMemory,
+  checkIntakeGuard,
+  recordIntakeUsage,
 } from "@/lib/rate-limit";
 
 const MODEL_IDS_LIST = MODELS.map(
@@ -54,22 +53,6 @@ export async function POST(req: NextRequest) {
     req.headers.get("x-real-ip") ||
     "unknown";
   const ipHash = hashIp(rawIp);
-
-  const rateCheck = checkAndRecordMemoryRateLimit(ipHash);
-  if (!rateCheck.allowed) {
-    return NextResponse.json(
-      {
-        error: "Rate limit exceeded. Please use the manual workload form below.",
-        fallbackToManual: true,
-      },
-      {
-        status: 429,
-        headers: {
-          "Retry-After": String(rateCheck.retryAfterSeconds ?? 3600),
-        },
-      }
-    );
-  }
 
   let body: unknown;
   try {
@@ -137,14 +120,14 @@ export async function POST(req: NextRequest) {
       900 * INTAKE_MODEL_OUTPUT_PRICE_PER_M) /
     1_000_000;
 
-  if (!canSpendInMemory(estimatedUpperCost)) {
+  const guard = await checkIntakeGuard(ipHash, estimatedUpperCost);
+  if (!guard.allowed) {
     return NextResponse.json(
       {
-        error:
-          "Daily AI intake limit has been reached. Please use the manual workload form below.",
+        error: guard.reason,
         fallbackToManual: true,
       },
-      { status: 503 }
+      { status: guard.status ?? 503 }
     );
   }
 
@@ -203,7 +186,7 @@ export async function POST(req: NextRequest) {
       (promptTok * INTAKE_MODEL_INPUT_PRICE_PER_M +
         compTok * INTAKE_MODEL_OUTPUT_PRICE_PER_M) /
       1_000_000;
-    recordSpendInMemory(actualCost);
+    await recordIntakeUsage(actualCost);
 
     const content = data.choices?.[0]?.message?.content;
     if (!content) {
