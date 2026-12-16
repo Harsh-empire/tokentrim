@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { ResultsView } from "@/components/ResultsView";
 import { WorkloadReport } from "@/lib/cost-engine";
 import { getSupabaseServerClient } from "@/lib/supabase";
-
-export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -74,7 +73,7 @@ export async function loadPublicReport(
   };
 }
 
-export default async function SharedReportPage({
+async function ReportContent({
   params,
 }: {
   params: Promise<{ id: string }>;
@@ -86,6 +85,14 @@ export default async function SharedReportPage({
     notFound();
   }
 
+  return <ResultsView report={saved.result} reportId={saved.id} />;
+}
+
+export default function SharedReportPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
@@ -107,7 +114,15 @@ export default async function SharedReportPage({
           </Link>
         </header>
 
-        <ResultsView report={saved.result} reportId={saved.id} />
+        <Suspense
+          fallback={
+            <div className="mt-10 rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-600 shadow-sm">
+              Loading optimization report...
+            </div>
+          }
+        >
+          <ReportContent params={params} />
+        </Suspense>
       </div>
     </main>
   );

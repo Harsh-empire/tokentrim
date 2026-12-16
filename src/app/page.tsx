@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { LeadCaptureForm } from "@/components/LeadCaptureForm";
 import { ResultsView } from "@/components/ResultsView";
 import {
   WorkloadLine,
@@ -537,7 +538,12 @@ export default function HomePage() {
           </div>
         </section>
 
-        {report && <ResultsView report={report} reportId={reportId} />}
+        {report && (
+          <>
+            <ResultsView report={report} reportId={reportId} />
+            <LeadCaptureForm report={report} reportId={reportId} />
+          </>
+        )}
       </div>
     </main>
   );

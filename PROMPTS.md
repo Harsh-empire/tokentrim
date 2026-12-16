@@ -1,6 +1,6 @@
 # LLM Prompts & Schema
 
-TokenTrim uses an LLM in **exactly one place**: `POST /api/intake`, to convert a user's plain-English workload description into structured JSON workload lines for review and editing. All cost math and model recommendations are 100% deterministic TypeScript in `src/lib/cost-engine.ts`.
+TokenTrim uses an LLM in **exactly one place**: `POST /api/intake`, to convert a user's plain-English workload description into structured JSON workload lines for review and editing. The LLM provider is configurable via `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` (defaulting to Google Gemini's free-tier OpenAI-compatible endpoint so intake costs `$0`), with a Supabase-backed daily calls cap (`DAILY_CALLS_CAP=200`). All cost math and model recommendations are 100% deterministic TypeScript in `src/lib/cost-engine.ts`.
 
 ## System Prompt (`src/app/api/intake/route.ts`)
 

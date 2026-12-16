@@ -13,3 +13,10 @@
 **Learned:** Adding `next typegen` before `tsc --noEmit` fixes Next 16 type-checking on fresh CI checkouts, and accounting for cache-write refresh overhead avoids overestimating caching gains.
 **Stuck on:** Balancing `must_stay_frontier` routing vs. cross-provider frontier comparisons; resolved by keeping open-weight 70B in `mid` tier and explicitly separating list-price savings from Meterline's 20% committed discount.
 **Tomorrow:** Add real backend persistence for Lead Capture + Shareable Public Result URLs (`/r/[id]`) + dynamic Open Graph image + transactional email delivery.
+
+## Day 3 — 2026-12-16
+**Hours worked:** 2.0
+**Shipped today:** Separated invalid JSON `422` handling in `POST /api/intake`, made the LLM provider configurable (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`) on free-tier Gemini (`$0` cost, `DAILY_CALLS_CAP=200`), created `supabase/schema.sql` with RLS + atomic `increment_llm_usage` / `increment_ip_rate_limit` RPCs, switched rate limiting to fail-closed Supabase persistence, shipped `POST /api/report` + public `/r/[id]` + `opengraph-image.tsx` + `generateMetadata`, and added `LeadCaptureForm` + `POST /api/lead` with Resend email delivery.
+**Learned:** Free-tier LLM endpoints keep intake at `$0` while keeping the provider swap as an env-var change, and fail-closed DB rate limiting ensures cold starts in Vercel serverless never bypass daily caps.
+**Stuck on:** Verifying Resend domain in sandbox mode vs. letting leads save cleanly when email fails; resolved by saving the lead first and returning a friendly fallback notice if Resend rejects an unverified recipient.
+**Tomorrow:** Run `supabase/schema.sql` in Supabase SQL Editor, add `LLM_API_KEY` + env vars to Vercel, complete the 3rd customer conversation, and write the remaining entrepreneurial markdown docs (`ARCHITECTURE.md`, `TESTS.md`, `GTM.md`, `UNIT_ECONOMICS.md`, `CUSTOMER_CONVERSATIONS.md`, `LANDING_COPY.md`, `METRICS.md`, `RETRO.md`).

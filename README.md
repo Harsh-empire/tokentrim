@@ -3,14 +3,24 @@
 TokenTrim is a free web app built for Meterline that helps engineering teams and founders see what they spend on LLM APIs today and how much they can save via model downgrades, prompt caching, batch pricing, routing, and committed-use discounts.
 
 - **Live URL:** https://tokentrim-ten.vercel.app
-- **Status:** Active Day 2 build (cost engine + pricing sources + CI live; interactive workload form, Plain-English intake, lead capture, and shareable report pages in progress).
+- **Status:** Day 3 full-stack features complete (cost engine, Plain-English intake, Supabase RLS persistence, shareable `/r/[id]` reports with dynamic OG image, and lead capture with Resend email).
 
 ## Quick Start
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
+
+## Environment Variables
+
+See `.env.example` for all required and optional keys:
+
+- `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`: Configurable OpenAI-compatible provider for `POST /api/intake` (defaults to Google Gemini free tier via `https://generativelanguage.googleapis.com/v1beta/openai` + `gemini-2.5-flash`; if `LLM_API_KEY` is omitted, AI intake gracefully falls back to the manual form).
+- `DAILY_CALLS_CAP`: Daily intake call cap (default `200` for `$0` free-tier usage; restore a dollar spend cap if switching to a paid model).
+- `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`: Server-only Supabase credentials (RLS enabled on all tables, no public policies).
+- `RESEND_API_KEY`, `RESEND_FROM_EMAIL`: Transactional email delivery for `/api/lead`.
 
 Run checks:
 
@@ -18,4 +28,5 @@ Run checks:
 npm run lint
 npm run typecheck
 npm test
+npm run build
 ```

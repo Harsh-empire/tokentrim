@@ -1,7 +1,6 @@
 import { ImageResponse } from "next/og";
 import { loadPublicReport } from "./page";
 
-export const runtime = "nodejs";
 export const alt = "TokenTrim LLM Cost Optimization Report";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
