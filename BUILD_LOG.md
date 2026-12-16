@@ -6,3 +6,10 @@
 **Learned:** Sequential lever application (downgrade -> caching on the target model -> batch discount -> frontier routing -> Meterline 20% discount) prevents overstating savings when a cheaper model already reduces base token cost.
 **Stuck on:** Selecting exact current 2026 model pricing across all 6 providers without relying on stale cached numbers; resolved by checking each provider's current pricing docs.
 **Tomorrow:** Build the Plain-English LLM intake API route with strict JSON schema validation, rate limiting, and `$5/day` spend cap, plus the workload input UI with `localStorage` persistence.
+
+## Day 2 — 2026-12-16
+**Hours worked:** 3.0
+**Shipped today:** Added cache-write pricing (`cacheWritePer1M`), moved Llama 3.3 70B SpecDec to `mid` tier, separated DeepSeek off-peak from 24h Batch API, switched Gemini 3.8 Flash to standard list pricing, threw explicit errors on unknown `modelId`, built `POST /api/intake` with strict JSON schema validation + IP rate limit + `$5/day` spend cap + `PROMPTS.md`, and shipped the interactive Workload Form (`localStorage` persistence) + Results UI (`11` passing unit tests).
+**Learned:** Adding `next typegen` before `tsc --noEmit` fixes Next 16 type-checking on fresh CI checkouts, and accounting for cache-write refresh overhead avoids overestimating caching gains.
+**Stuck on:** Balancing `must_stay_frontier` routing vs. cross-provider frontier comparisons; resolved by keeping open-weight 70B in `mid` tier and explicitly separating list-price savings from Meterline's 20% committed discount.
+**Tomorrow:** Add real backend persistence for Lead Capture + Shareable Public Result URLs (`/r/[id]`) + dynamic Open Graph image + transactional email delivery.

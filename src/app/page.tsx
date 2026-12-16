@@ -1,69 +1,513 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import React, { useEffect, useState } from "react";
+import { ResultsView } from "@/components/ResultsView";
+import {
+  WorkloadLine,
+  WorkloadReport,
+  calculateWorkloadReport,
+} from "@/lib/cost-engine";
+import { ExtractedWorkloadLine } from "@/lib/intake-schema";
+import {
+  MODELS,
+  PROVIDERS,
+  ProviderId,
+  QualityRequirement,
+  TaskType,
+  findModelById,
+} from "@/lib/models";
+
+const STORAGE_KEY = "tokentrim_workload_v1";
+
+const DEFAULT_LINES: WorkloadLine[] = [
+  {
+    id: "line-1",
+    label: "Customer Support Bot",
+    modelId: "openai-gpt-6.3-astra",
+    requestsPerMonth: 40_000,
+    avgInputTokens: 1_500,
+    avgOutputTokens: 350,
+    taskType: "chat",
+    qualityRequirement: "good_enough",
+    repeatedPrefixShare: 0.5,
+    batchEligibleShare: 0,
+  },
+  {
+    id: "line-2",
+    label: "Nightly Ticket Tagger",
+    modelId: "openai-gpt-6.3-astra",
+    requestsPerMonth: 200_000,
+    avgInputTokens: 400,
+    avgOutputTokens: 60,
+    taskType: "classification_extraction",
+    qualityRequirement: "cheapest_that_works",
+    repeatedPrefixShare: 0.2,
+    batchEligibleShare: 1.0,
+  },
+];
+
+export default function HomePage() {
+  const [lines, setLines] = useState<WorkloadLine[]>(DEFAULT_LINES);
+  const [hydrated, setHydrated] = useState(false);
+  const [inferredMap, setInferredMap] = useState<Record<string, string[]>>({});
+  const [plainInput, setPlainInput] = useState("");
+  const [intakeLoading, setIntakeLoading] = useState(false);
+  const [intakeNotice, setIntakeNotice] = useState<string | null>(null);
+  const [report, setReport] = useState<WorkloadReport | null>(null);
+
+  // Persist form state across page reloads
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as WorkloadLine[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setLines(parsed);
+        }
+      }
+    } catch {
+      // Ignore corrupted localStorage
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [lines, hydrated]);
+
+  async function handlePlainEnglishExtract(e: React.FormEvent) {
+    e.preventDefault();
+    if (!plainInput.trim()) return;
+    setIntakeLoading(true);
+    setIntakeNotice(null);
+    setReport(null);
+
+    try {
+      const res = await fetch("/api/intake", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ description: plainInput }),
+      });
+      const data = (await res.json()) as {
+        lines?: ExtractedWorkloadLine[];
+        error?: string;
+      };
+
+      if (!res.ok || !data.lines) {
+        setIntakeNotice(
+          data.error ||
+            "Could not parse with AI right now—please edit the manual form below."
+        );
+        return;
+      }
+
+      const nextInferred: Record<string, string[]> = {};
+      const mapped: WorkloadLine[] = data.lines.map((item, idx) => {
+        const id = `ai-${Date.now()}-${idx}`;
+        nextInferred[id] = item.inferredFields;
+        return {
+          id,
+          label: item.label,
+          modelId: item.modelId,
+          requestsPerMonth: item.requestsPerMonth,
+          avgInputTokens: item.avgInputTokens,
+          avgOutputTokens: item.avgOutputTokens,
+          taskType: item.taskType,
+          qualityRequirement: item.qualityRequirement,
+          repeatedPrefixShare: item.repeatedPrefixShare,
+          batchEligibleShare: item.batchEligibleShare,
+        };
+      });
+
+      setLines(mapped);
+      setInferredMap(nextInferred);
+      setIntakeNotice(
+        "Fields extracted! Review highlighted inferred values below, then click Calculate Savings."
+      );
+    } catch {
+      setIntakeNotice(
+        "Network error calling AI intake—please edit the manual form below."
+      );
+    } finally {
+      setIntakeLoading(false);
+    }
+  }
+
+  function updateLine(id: string, patch: Partial<WorkloadLine>) {
+    setLines((prev) =>
+      prev.map((line) => (line.id === id ? { ...line, ...patch } : line))
+    );
+  }
+
+  function addLine() {
+    setLines((prev) => [
+      ...prev,
+      {
+        id: `line-${Date.now()}`,
+        label: `Workload ${prev.length + 1}`,
+        modelId: "anthropic-claude-opus-5.5",
+        requestsPerMonth: 25_000,
+        avgInputTokens: 1_000,
+        avgOutputTokens: 250,
+        taskType: "rag_qa",
+        qualityRequirement: "good_enough",
+        repeatedPrefixShare: 0.3,
+        batchEligibleShare: 0,
+      },
+    ]);
+  }
+
+  function removeLine(id: string) {
+    if (lines.length <= 1) return;
+    setLines((prev) => prev.filter((l) => l.id !== id));
+  }
+
+  function handleCalculate() {
+    const computed = calculateWorkloadReport(lines);
+    setReport(computed);
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <main className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+        {/* Hero */}
+        <header className="space-y-3">
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-900">
+            TokenTrim by Meterline &bull; Free LLM Cost Optimizer
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+            Stop overpaying for frontier models on every API call.
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="max-w-2xl text-base text-slate-700">
+            Describe your LLM workload or enter your usage below. Get an instant,
+            math-backed breakdown of model downgrades, prompt caching, batch
+            pricing, and routing savings—with no login required.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+        </header>
+
+        {/* Plain-English AI Intake */}
+        <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-semibold text-slate-900">
+            1. Describe your workload in plain English (optional)
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Example: &ldquo;We run a support bot on GPT-4-class models, about 40k
+            chats a month, long system prompt, and a nightly job that tags 200k
+            tickets.&rdquo;
+          </p>
+          <form onSubmit={handlePlainEnglishExtract} className="mt-4 space-y-3">
+            <label htmlFor="plain-intake" className="sr-only">
+              Describe your LLM workload
+            </label>
+            <textarea
+              id="plain-intake"
+              rows={3}
+              maxLength={1500}
+              value={plainInput}
+              onChange={(e) => setPlainInput(e.target.value)}
+              placeholder="Describe your models, monthly volume, prompt length, and tasks..."
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="submit"
+                disabled={intakeLoading || !plainInput.trim()}
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+              >
+                {intakeLoading ? "Extracting..." : "Extract Fields with AI"}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setPlainInput(
+                    "We run a support bot on GPT-4-class models, about 40k chats a month, long system prompt, and a nightly job that tags 200k tickets."
+                  )
+                }
+                className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              >
+                Fill Example
+              </button>
+            </div>
+          </form>
+          {intakeNotice && (
+            <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              {intakeNotice}
+            </p>
+          )}
+        </section>
+
+        {/* Manual Workload Form */}
+        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">
+                2. Review or edit your workload lines
+              </h2>
+              <p className="text-xs text-slate-600">
+                All cost math runs deterministically from published per-1M-token
+                prices.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={addLine}
+              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+            >
+              + Add Workload Line
+            </button>
+          </div>
+
+          <div className="mt-5 space-y-5">
+            {lines.map((line, index) => {
+              const currentModel = findModelById(line.modelId) ?? MODELS[0];
+              const providerModels = MODELS.filter(
+                (m) => m.provider === currentModel.provider
+              );
+              const inferred = inferredMap[line.id] ?? [];
+              const badge = (field: string) =>
+                inferred.includes(field) ? (
+                  <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                    Inferred
+                  </span>
+                ) : null;
+
+              return (
+                <div
+                  key={line.id}
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      aria-label={`Workload ${index + 1} name`}
+                      value={line.label}
+                      onChange={(e) =>
+                        updateLine(line.id, { label: e.target.value })
+                      }
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900"
+                    />
+                    {lines.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeLine(line.id)}
+                        className="text-xs font-medium text-rose-700 hover:underline"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700">
+                        Provider
+                      </label>
+                      <select
+                        value={currentModel.provider}
+                        onChange={(e) => {
+                          const nextProvider = e.target.value as ProviderId;
+                          const firstForProvider = MODELS.find(
+                            (m) => m.provider === nextProvider
+                          );
+                          if (firstForProvider) {
+                            updateLine(line.id, {
+                              modelId: firstForProvider.id,
+                            });
+                          }
+                        }}
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"
+                      >
+                        {PROVIDERS.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700">
+                        Current Model{badge("modelId")}
+                      </label>
+                      <select
+                        value={line.modelId}
+                        onChange={(e) =>
+                          updateLine(line.id, { modelId: e.target.value })
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"
+                      >
+                        {providerModels.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} (${m.inputPer1M}/${m.outputPer1M})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700">
+                        Requests / month{badge("requestsPerMonth")}
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={line.requestsPerMonth}
+                        onChange={(e) =>
+                          updateLine(line.id, {
+                            requestsPerMonth: Number(e.target.value) || 0,
+                          })
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700">
+                        Task Type{badge("taskType")}
+                      </label>
+                      <select
+                        value={line.taskType}
+                        onChange={(e) =>
+                          updateLine(line.id, {
+                            taskType: e.target.value as TaskType,
+                          })
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"
+                      >
+                        <option value="chat">Chat Assistant</option>
+                        <option value="classification_extraction">
+                          Classification / Extraction
+                        </option>
+                        <option value="summarisation">Summarisation</option>
+                        <option value="code_generation">Code Generation</option>
+                        <option value="rag_qa">RAG / Q&amp;A</option>
+                        <option value="agentic">Agentic / Multi-step</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700">
+                        Avg Input Tokens{badge("avgInputTokens")}
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={line.avgInputTokens}
+                        onChange={(e) =>
+                          updateLine(line.id, {
+                            avgInputTokens: Number(e.target.value) || 0,
+                          })
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700">
+                        Avg Output Tokens{badge("avgOutputTokens")}
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={line.avgOutputTokens}
+                        onChange={(e) =>
+                          updateLine(line.id, {
+                            avgOutputTokens: Number(e.target.value) || 0,
+                          })
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700">
+                        Quality Requirement{badge("qualityRequirement")}
+                      </label>
+                      <select
+                        value={line.qualityRequirement}
+                        onChange={(e) =>
+                          updateLine(line.id, {
+                            qualityRequirement: e.target
+                              .value as QualityRequirement,
+                          })
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"
+                      >
+                        <option value="must_stay_frontier">
+                          Must stay frontier
+                        </option>
+                        <option value="good_enough">Good enough is fine</option>
+                        <option value="cheapest_that_works">
+                          Cheapest that works
+                        </option>
+                      </select>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700">
+                          Cached %{badge("repeatedPrefixShare")}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={Math.round(line.repeatedPrefixShare * 100)}
+                          onChange={(e) =>
+                            updateLine(line.id, {
+                              repeatedPrefixShare:
+                                Math.min(100, Math.max(0, Number(e.target.value))) /
+                                100,
+                            })
+                          }
+                          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700">
+                          Batch %{badge("batchEligibleShare")}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={Math.round(line.batchEligibleShare * 100)}
+                          onChange={(e) =>
+                            updateLine(line.id, {
+                              batchEligibleShare:
+                                Math.min(100, Math.max(0, Number(e.target.value))) /
+                                100,
+                            })
+                          }
+                          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={handleCalculate}
+              className="rounded-xl bg-emerald-700 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800"
+            >
+              Calculate Savings
+            </button>
+          </div>
+        </section>
+
+        {report && <ResultsView report={report} />}
+      </div>
+    </main>
   );
 }
