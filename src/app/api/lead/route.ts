@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { z } from "zod";
-import { hashIp } from "@/app/api/intake/route";
-import { getSupabaseServerClient } from "@/lib/supabase";
+import { hashIp } from "../../../lib/ip";
+import { getHourBucketIso } from "../../../lib/rate-limit";
+import { getSupabaseServerClient } from "../../../lib/supabase";
 
 const leadSchema = z.object({
   reportId: z
@@ -55,13 +56,13 @@ export async function POST(req: NextRequest) {
   const forwarded = req.headers.get("x-forwarded-for");
   const ip = forwarded ? forwarded.split(",")[0].trim() : "unknown";
   const ipHash = hashIp(`lead:${ip}`);
-  const hourBucket = new Date().toISOString().slice(0, 13);
+  const bucketHour = getHourBucketIso();
 
   const { data: ipCount, error: rateErr } = await supabase.rpc(
     "increment_ip_rate_limit",
     {
       p_ip_hash: ipHash,
-      p_hour_bucket: hourBucket,
+      p_bucket_hour: bucketHour,
     }
   );
 

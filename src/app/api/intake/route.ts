@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { parseAndValidateIntakeText } from "@/lib/intake-schema";
+import { hashIp } from "@/lib/ip";
 import { MODELS } from "@/lib/models";
 import {
   INTAKE_MODEL_INPUT_PRICE_PER_M,
@@ -42,10 +42,6 @@ Rules:
 - If they mention "long system prompt" or "shared context", set repeatedPrefixShare around 0.4-0.6 and list it in "inferredFields" if exact % wasn't given.
 - If they mention "nightly", "batch", or "offline", set batchEligibleShare to 1.0 (or 0.8) and list it in "inferredFields" if exact % wasn't given.
 - Never invent extra workloads not implied by the user.`;
-
-export function hashIp(ip: string): string {
-  return createHash("sha256").update(ip).digest("hex");
-}
 
 export async function POST(req: NextRequest) {
   const rawIp =
