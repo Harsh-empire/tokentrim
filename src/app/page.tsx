@@ -57,19 +57,22 @@ export default function HomePage() {
 
   // Persist form state across page reloads
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as WorkloadLine[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setLines(parsed);
+    const timer = setTimeout(() => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved) as WorkloadLine[];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setLines(parsed);
+          }
         }
+      } catch {
+        // Ignore corrupted localStorage
+      } finally {
+        setHydrated(true);
       }
-    } catch {
-      // Ignore corrupted localStorage
-    } finally {
-      setHydrated(true);
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
