@@ -54,6 +54,8 @@ export default function HomePage() {
   const [intakeLoading, setIntakeLoading] = useState(false);
   const [intakeNotice, setIntakeNotice] = useState<string | null>(null);
   const [report, setReport] = useState<WorkloadReport | null>(null);
+  const [reportId, setReportId] = useState<string | null>(null);
+  const [calcLoading, setCalcLoading] = useState(false);
 
   // Persist form state across page reloads
   useEffect(() => {
@@ -171,9 +173,34 @@ export default function HomePage() {
     setLines((prev) => prev.filter((l) => l.id !== id));
   }
 
-  function handleCalculate() {
-    const computed = calculateWorkloadReport(lines);
-    setReport(computed);
+  async function handleCalculate() {
+    setCalcLoading(true);
+    try {
+      const res = await fetch("/api/report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lines }),
+      });
+
+      if (res.ok) {
+        const data = (await res.json()) as {
+          id?: string;
+          report?: WorkloadReport;
+        };
+        if (data.report) {
+          setReport(data.report);
+          setReportId(data.id ?? null);
+          return;
+        }
+      }
+    } catch {
+      // Fall back to local calculation if DB is unavailable
+    } finally {
+      setCalcLoading(false);
+    }
+
+    setReport(calculateWorkloadReport(lines));
+    setReportId(null);
   }
 
   return (
@@ -502,14 +529,15 @@ export default function HomePage() {
             <button
               type="button"
               onClick={handleCalculate}
-              className="rounded-xl bg-emerald-700 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800"
+              disabled={calcLoading}
+              className="rounded-xl bg-emerald-700 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50"
             >
-              Calculate Savings
+              {calcLoading ? "Calculating..." : "Calculate Savings"}
             </button>
           </div>
         </section>
 
-        {report && <ResultsView report={report} />}
+        {report && <ResultsView report={report} reportId={reportId} />}
       </div>
     </main>
   );

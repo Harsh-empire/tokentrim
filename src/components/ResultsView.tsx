@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { WorkloadReport } from "@/lib/cost-engine";
 
 function fmtUsd(val: number): string {
@@ -13,9 +13,24 @@ function fmtUsd(val: number): string {
 
 interface ResultsViewProps {
   report: WorkloadReport;
+  reportId?: string | null;
 }
 
-export function ResultsView({ report }: ResultsViewProps) {
+export function ResultsView({ report, reportId }: ResultsViewProps) {
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopyLink() {
+    if (!reportId) return;
+    const url = `${window.location.origin}/r/${reportId}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+
   const levers = [
     { label: "Model Downgrade", value: report.totalLevers.downgradeSavings, color: "bg-emerald-500" },
     { label: "Prompt Caching", value: report.totalLevers.cachingSavings, color: "bg-sky-500" },
@@ -31,6 +46,23 @@ export function ResultsView({ report }: ResultsViewProps) {
       aria-label="Optimization Results"
       className="mt-10 space-y-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
     >
+      {reportId && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+          <p className="text-xs text-slate-600">
+            Shareable report link:{" "}
+            <span className="font-mono font-medium text-slate-900">
+              /r/{reportId}
+            </span>
+          </p>
+          <button
+            type="button"
+            onClick={handleCopyLink}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+          >
+            {copied ? "Copied!" : "Copy link"}
+          </button>
+        </div>
+      )}
       {/* Headline Numbers */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
