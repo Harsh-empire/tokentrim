@@ -21,8 +21,8 @@ All per-1M-token prices used in TokenTrim's deterministic cost engine (`src/lib/
 ## Google (Gemini)
 - **Gemini Pro** (Flagship): input $2.00 / output $10.00 per 1M tokens — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-15
   - Context caching: read $0.20 per 1M tokens (0.10x) — Batch API: 50% off
-- **Gemini 3.8 Flash** (Mid-tier): input $0.75 / output $3.75 per 1M tokens (introductory rate through 2026-12-31; standard $1.50 / $7.50) — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-15
-  - Context caching: read $0.075 per 1M tokens — Batch API: 50% off
+- **Gemini 3.8 Flash** (Mid-tier): input $1.50 / output $7.50 per 1M tokens (standard list price; promotional rate $0.75 / $3.75 runs through 2026-12-31) — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-15
+  - Context caching: write $1.50 / read $0.15 per 1M tokens — Batch API: 50% off
 - **Gemini 3.1 Flash-Lite** (Small): input $0.25 / output $1.50 per 1M tokens — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-15
   - Context caching: read $0.025 per 1M tokens — Batch API: 50% off
 
@@ -36,14 +36,14 @@ All per-1M-token prices used in TokenTrim's deterministic cost engine (`src/lib/
 
 ## DeepSeek
 - **DeepSeek-V4-Pro** (Flagship): input $1.32 (peak) / output $3.96 (peak) per 1M tokens — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-15
-  - Context caching: hit $0.044 per 1M tokens — Batch/Off-peak: 50% off during off-peak hours
+  - Context caching: write $1.32 / hit $0.044 per 1M tokens — Off-peak: 50% off during off-peak hours (no separate 24h Batch API modeled)
 - **DeepSeek-V4.1-Flash** (Mid-tier): input $0.30 (peak) / output $1.20 (peak) per 1M tokens — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-15
-  - Context caching: hit $0.006 per 1M tokens — Off-peak: 50% off
+  - Context caching: write $0.30 / hit $0.006 per 1M tokens — Off-peak: 50% off (no separate 24h Batch API modeled)
 - **DeepSeek-V4-Lite** (Small, off-peak equivalent baseline): input $0.15 / output $0.60 per 1M tokens — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-15
   - Context caching: hit $0.003 per 1M tokens
 
 ## Hosted Open-Weight (Groq)
-- **Llama 3.3 70B SpecDec** (Flagship hosted open-weight): input $0.59 / output $0.99 per 1M tokens — https://console.groq.com/docs/models — checked 2026-12-15
+- **Llama 3.3 70B SpecDec** (Mid-tier hosted open-weight): input $0.59 / output $0.99 per 1M tokens — https://console.groq.com/docs/models — checked 2026-12-15
   - Prompt caching: not offered — Batch API: 50% off
 - **Llama 3.3 70B Versatile** (Mid-tier hosted open-weight): input $0.59 / output $0.79 per 1M tokens — https://console.groq.com/docs/models — checked 2026-12-15
   - Prompt caching: not offered — Batch API: 50% off

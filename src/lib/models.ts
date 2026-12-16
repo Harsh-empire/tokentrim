@@ -33,7 +33,9 @@ export interface LlmModel {
   outputPer1M: number;
   /** Cached input read price in USD per 1M tokens, or null if unsupported */
   cachedInputPer1M: number | null;
-  /** Batch API discount fraction (e.g. 0.5 = 50% off), or 0 if unsupported */
+  /** Cache write price in USD per 1M tokens, or null if unsupported */
+  cacheWritePer1M: number | null;
+  /** 24h Batch API discount fraction (e.g. 0.5 = 50% off), or 0 if unsupported */
   batchDiscount: number;
   /** Short trade-off note shown on comparison cards */
   tradeOff: string;
@@ -49,7 +51,7 @@ export const PROVIDERS: { id: ProviderId; name: string }[] = [
 ];
 
 export const MODELS: LlmModel[] = [
-  // OpenAI
+  // OpenAI (30m cache write = 1.25x, cache read = 0.05x/0.10x, Batch = 50% off)
   {
     id: "openai-gpt-6.3-astra",
     provider: "openai",
@@ -59,6 +61,7 @@ export const MODELS: LlmModel[] = [
     inputPer1M: 8.0,
     outputPer1M: 40.0,
     cachedInputPer1M: 0.4,
+    cacheWritePer1M: 10.0,
     batchDiscount: 0.5,
     tradeOff: "Highest reasoning capability; highest per-token cost.",
   },
@@ -71,6 +74,7 @@ export const MODELS: LlmModel[] = [
     inputPer1M: 2.0,
     outputPer1M: 10.0,
     cachedInputPer1M: 0.1,
+    cacheWritePer1M: 2.5,
     batchDiscount: 0.5,
     tradeOff: "4x cheaper than Astra with strong chat, RAG, and coding quality.",
   },
@@ -83,11 +87,12 @@ export const MODELS: LlmModel[] = [
     inputPer1M: 0.1,
     outputPer1M: 0.4,
     cachedInputPer1M: 0.01,
+    cacheWritePer1M: 0.125,
     batchDiscount: 0.5,
     tradeOff: "Ultra-low cost for classification, extraction, and simple routing.",
   },
 
-  // Anthropic
+  // Anthropic (5m cache write = 1.25x, cache read = 0.05x/0.10x, Batch = 50% off)
   {
     id: "anthropic-claude-opus-5.5",
     provider: "anthropic",
@@ -97,6 +102,7 @@ export const MODELS: LlmModel[] = [
     inputPer1M: 4.0,
     outputPer1M: 20.0,
     cachedInputPer1M: 0.2,
+    cacheWritePer1M: 5.0,
     batchDiscount: 0.5,
     tradeOff: "Frontier coding and agentic reliability; moderate frontier price.",
   },
@@ -109,6 +115,7 @@ export const MODELS: LlmModel[] = [
     inputPer1M: 2.0,
     outputPer1M: 10.0,
     cachedInputPer1M: 0.1,
+    cacheWritePer1M: 2.5,
     batchDiscount: 0.5,
     tradeOff: "Strong balance of code, RAG, and instruction following.",
   },
@@ -121,11 +128,12 @@ export const MODELS: LlmModel[] = [
     inputPer1M: 0.1,
     outputPer1M: 0.5,
     cachedInputPer1M: 0.01,
+    cacheWritePer1M: 0.125,
     batchDiscount: 0.5,
     tradeOff: "Fast, low-cost model for tagging, extraction, and short replies.",
   },
 
-  // Google (Gemini)
+  // Google (Gemini) — standard list prices (cache write = 1.0x input, read = 0.10x, Batch = 50% off)
   {
     id: "google-gemini-pro",
     provider: "google",
@@ -135,6 +143,7 @@ export const MODELS: LlmModel[] = [
     inputPer1M: 2.0,
     outputPer1M: 10.0,
     cachedInputPer1M: 0.2,
+    cacheWritePer1M: 2.0,
     batchDiscount: 0.5,
     tradeOff: "Long-context frontier reasoning at mid-tier list price.",
   },
@@ -144,11 +153,12 @@ export const MODELS: LlmModel[] = [
     providerName: "Google (Gemini)",
     name: "Gemini 3.8 Flash",
     tier: "mid",
-    inputPer1M: 0.75,
-    outputPer1M: 3.75,
-    cachedInputPer1M: 0.075,
+    inputPer1M: 1.5,
+    outputPer1M: 7.5,
+    cachedInputPer1M: 0.15,
+    cacheWritePer1M: 1.5,
     batchDiscount: 0.5,
-    tradeOff: "High-speed mid-tier model with 50% batch discount.",
+    tradeOff: "High-speed mid-tier model (standard list price; promo ends 2026-12-31).",
   },
   {
     id: "google-gemini-3.1-flash-lite",
@@ -159,11 +169,12 @@ export const MODELS: LlmModel[] = [
     inputPer1M: 0.25,
     outputPer1M: 1.5,
     cachedInputPer1M: 0.025,
+    cacheWritePer1M: 0.25,
     batchDiscount: 0.5,
     tradeOff: "Lightweight multimodal model for high-volume extraction.",
   },
 
-  // Mistral AI
+  // Mistral AI (cache write = 1.0x input, read = 0.10x, Batch = 50% off)
   {
     id: "mistral-large-4",
     provider: "mistral",
@@ -173,6 +184,7 @@ export const MODELS: LlmModel[] = [
     inputPer1M: 1.36,
     outputPer1M: 4.18,
     cachedInputPer1M: 0.136,
+    cacheWritePer1M: 1.36,
     batchDiscount: 0.5,
     tradeOff: "Cost-effective European frontier model with multilingual strength.",
   },
@@ -185,6 +197,7 @@ export const MODELS: LlmModel[] = [
     inputPer1M: 0.5,
     outputPer1M: 1.5,
     cachedInputPer1M: 0.05,
+    cacheWritePer1M: 0.5,
     batchDiscount: 0.5,
     tradeOff: "Strong mid-tier price/performance for European & general tasks.",
   },
@@ -197,11 +210,12 @@ export const MODELS: LlmModel[] = [
     inputPer1M: 0.15,
     outputPer1M: 0.6,
     cachedInputPer1M: 0.015,
+    cacheWritePer1M: 0.15,
     batchDiscount: 0.5,
     tradeOff: "Compact model suited for classification and structured JSON.",
   },
 
-  // DeepSeek
+  // DeepSeek (automatic prefix caching; no 24h Batch API — off-peak pricing is separate)
   {
     id: "deepseek-v4-pro",
     provider: "deepseek",
@@ -211,8 +225,9 @@ export const MODELS: LlmModel[] = [
     inputPer1M: 1.32,
     outputPer1M: 3.96,
     cachedInputPer1M: 0.044,
-    batchDiscount: 0.5,
-    tradeOff: "Strong reasoning and coding; 50% off during off-peak hours.",
+    cacheWritePer1M: 1.32,
+    batchDiscount: 0,
+    tradeOff: "Strong reasoning/coding; no 24h Batch API (off-peak discounts exist).",
   },
   {
     id: "deepseek-v4.1-flash",
@@ -223,8 +238,9 @@ export const MODELS: LlmModel[] = [
     inputPer1M: 0.3,
     outputPer1M: 1.2,
     cachedInputPer1M: 0.006,
-    batchDiscount: 0.5,
-    tradeOff: "Very low-cost mid-tier with automatic prefix caching.",
+    cacheWritePer1M: 0.3,
+    batchDiscount: 0,
+    tradeOff: "Low-cost mid-tier with automatic prefix caching; no 24h Batch API.",
   },
   {
     id: "deepseek-v4-lite",
@@ -235,22 +251,24 @@ export const MODELS: LlmModel[] = [
     inputPer1M: 0.15,
     outputPer1M: 0.6,
     cachedInputPer1M: 0.003,
-    batchDiscount: 0.5,
-    tradeOff: "Ultra-cheap cache hits for repetitive extraction jobs.",
+    cacheWritePer1M: 0.15,
+    batchDiscount: 0,
+    tradeOff: "Ultra-cheap cache hits for repetitive extraction; no 24h Batch API.",
   },
 
-  // Groq (Hosted Open-Weight Llama)
+  // Groq (Hosted Open-Weight Llama — mid/small tiers; no prompt caching, 50% Batch API)
   {
     id: "groq-llama-3.3-70b-specdec",
     provider: "groq",
     providerName: "Groq (Llama)",
     name: "Llama 3.3 70B SpecDec",
-    tier: "frontier",
+    tier: "mid",
     inputPer1M: 0.59,
     outputPer1M: 0.99,
     cachedInputPer1M: null,
+    cacheWritePer1M: null,
     batchDiscount: 0.5,
-    tradeOff: "Open-weight 70B with ultra-fast inference; no prompt caching.",
+    tradeOff: "Speculative-decoding 70B open-weight mid-tier; no prompt caching.",
   },
   {
     id: "groq-llama-3.3-70b-versatile",
@@ -261,6 +279,7 @@ export const MODELS: LlmModel[] = [
     inputPer1M: 0.59,
     outputPer1M: 0.79,
     cachedInputPer1M: null,
+    cacheWritePer1M: null,
     batchDiscount: 0.5,
     tradeOff: "Open-weight mid-tier workhorse; no prompt caching.",
   },
@@ -273,6 +292,7 @@ export const MODELS: LlmModel[] = [
     inputPer1M: 0.05,
     outputPer1M: 0.08,
     cachedInputPer1M: null,
+    cacheWritePer1M: null,
     batchDiscount: 0.5,
     tradeOff: "Lowest raw token price for simple tagging and routing.",
   },

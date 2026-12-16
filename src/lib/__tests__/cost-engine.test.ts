@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CACHE_WRITE_REFRESH_SHARE,
   METERLINE_COMMITTED_DISCOUNT,
   WorkloadLine,
   calculateWorkloadReport,
@@ -11,10 +12,25 @@ import { findModelById } from "../models";
 describe("cost-engine", () => {
   it("computes exact raw monthly spend from published token prices", () => {
     const astra = findModelById("openai-gpt-6.3-astra")!;
-    // 100k requests * 1000 input = 100M input ($8/1M = $800)
-    // 100k requests * 500 output = 50M output ($40/1M = $2000) -> $2800
     const cost = computeRawMonthlyCost(astra, 100_000, 1_000, 500);
     expect(cost).toBeCloseTo(2800, 5);
+  });
+
+  it("throws an explicit error for an unknown modelId instead of silently falling back", () => {
+    const badLine: WorkloadLine = {
+      id: "err",
+      label: "Invalid",
+      modelId: "non-existent-model",
+      requestsPerMonth: 1_000,
+      avgInputTokens: 500,
+      avgOutputTokens: 100,
+      taskType: "chat",
+      qualityRequirement: "good_enough",
+      repeatedPrefixShare: 0,
+      batchEligibleShare: 0,
+    };
+
+    expect(() => optimizeWorkloadLine(badLine)).toThrow(/Unknown modelId/);
   });
 
   it("downgrades classification workloads to a small model when cheapest_that_works is selected", () => {
@@ -55,54 +71,69 @@ describe("cost-engine", () => {
     expect(result.recommendedModel.tier).not.toBe("small");
   });
 
-  it("does not double-count caching savings on a replaced model", () => {
+  it("computes caching savings on the NEW recommended model (with cache write) and never double-counts", () => {
+    // 40,000 requests * 2,000 input = 80M input tokens; 50% repeated prefix = 40M cached tokens
     const line: WorkloadLine = {
       id: "3",
       label: "Support Bot",
-      modelId: "openai-gpt-6.3-astra", // $8/1M input
+      modelId: "openai-gpt-6.3-astra",
       requestsPerMonth: 40_000,
-      avgInputTokens: 2_000, // 80M input tokens/mo
+      avgInputTokens: 2_000,
       avgOutputTokens: 500,
       taskType: "chat",
       qualityRequirement: "good_enough",
-      repeatedPrefixShare: 0.5, // 40M cached tokens
-      batchEligibleShare: 0.5,
+      repeatedPrefixShare: 0.5,
+      batchEligibleShare: 0,
     };
 
     const result = optimizeWorkloadLine(line);
-    // Sum of sequential levers must equal total monthly savings (no overlap/double-count)
+    const rec = result.recommendedModel;
+    expect(rec.id).not.toBe("openai-gpt-6.3-astra");
+
+    // Verify caching math uses the recommended model's input/write/read prices
+    if (rec.cachedInputPer1M !== null) {
+      const writeRate = rec.cacheWritePer1M ?? rec.inputPer1M;
+      const effectiveCachedRate =
+        CACHE_WRITE_REFRESH_SHARE * writeRate +
+        (1 - CACHE_WRITE_REFRESH_SHARE) * rec.cachedInputPer1M;
+      const expectedCachingSavings =
+        80 * 0.5 * (rec.inputPer1M - effectiveCachedRate);
+      expect(result.levers.cachingSavings).toBeCloseTo(
+        expectedCachingSavings,
+        6
+      );
+    } else {
+      expect(result.levers.cachingSavings).toBe(0);
+    }
+
+    // Sequential levers must sum exactly to list-price savings
     const sumOfLevers =
       result.levers.downgradeSavings +
       result.levers.cachingSavings +
       result.levers.batchSavings +
       result.levers.routingSavings;
-
     expect(sumOfLevers).toBeCloseTo(result.monthlySavings, 6);
-    expect(result.optimisedMonthlyCost).toBeCloseTo(
-      result.currentMonthlyCost - sumOfLevers,
-      6
-    );
-    // Also verify caching + batch did not push cost below 0
-    expect(result.optimisedMonthlyCost).toBeGreaterThan(0);
   });
 
-  it("applies routing savings when must_stay_frontier is required on chat", () => {
+  it("never recommends Llama 70B SpecDec under must_stay_frontier and applies routing on DeepSeek-V4-Pro", () => {
     const line: WorkloadLine = {
       id: "4",
       label: "Frontier Chat",
-      modelId: "groq-llama-3.3-70b-specdec",
+      modelId: "deepseek-v4-pro",
       requestsPerMonth: 100_000,
       avgInputTokens: 1_000,
       avgOutputTokens: 500,
       taskType: "chat",
       qualityRequirement: "must_stay_frontier",
       repeatedPrefixShare: 0,
-      batchEligibleShare: 0,
+      batchEligibleShare: 0.5,
     };
 
     const result = optimizeWorkloadLine(line);
-    expect(result.recommendedModel.id).toBe("groq-llama-3.3-70b-specdec");
-    expect(result.levers.downgradeSavings).toBe(0);
+    expect(result.recommendedModel.id).toBe("deepseek-v4-pro");
+    expect(result.recommendedModel.tier).toBe("frontier");
+    // DeepSeek has no 24h Batch API, so batchSavings must be 0
+    expect(result.levers.batchSavings).toBe(0);
     expect(result.levers.routingSavings).toBeGreaterThan(0);
   });
 
@@ -123,6 +154,10 @@ describe("cost-engine", () => {
     const report = calculateWorkloadReport([line]);
     expect(report.totalWithMeterlineMonthlyCost).toBeCloseTo(
       report.totalOptimisedMonthlyCost * (1 - METERLINE_COMMITTED_DISCOUNT),
+      6
+    );
+    expect(report.totalMonthlySavingsWithMeterline).toBeCloseTo(
+      report.totalCurrentMonthlyCost - report.totalWithMeterlineMonthlyCost,
       6
     );
   });

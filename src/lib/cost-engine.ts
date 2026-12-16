@@ -43,11 +43,16 @@ export interface LineOptimizationResult {
   currentModel: LlmModel;
   recommendedModel: LlmModel;
   currentMonthlyCost: number;
+  /** Optimised monthly spend at list prices (before Meterline's 20% discount) */
   optimisedMonthlyCost: number;
-  /** Optimised monthly cost after Meterline's flat 20% committed-capacity discount */
+  /** Optimised monthly spend after Meterline's flat 20% committed-capacity discount */
   withMeterlineMonthlyCost: number;
+  /** Monthly savings at list prices (downgrade + caching + batch + routing) */
   monthlySavings: number;
   annualSavings: number;
+  /** Total monthly savings including Meterline's 20% committed-capacity discount */
+  monthlySavingsWithMeterline: number;
+  annualSavingsWithMeterline: number;
   levers: LeverBreakdown;
   reason: string;
   topThreeOptions: ModelOptionComparison[];
@@ -60,10 +65,12 @@ export interface WorkloadReport {
   totalWithMeterlineMonthlyCost: number;
   totalMonthlySavings: number;
   totalAnnualSavings: number;
+  totalMonthlySavingsWithMeterline: number;
+  totalAnnualSavingsWithMeterline: number;
   totalLevers: LeverBreakdown;
-  /** True when monthly savings (before Meterline discount) > $1,000 */
+  /** True when list-price monthly savings > $1,000 */
   isHighSavings: boolean;
-  /** True when monthly savings < $50 (already efficient or tiny volume) */
+  /** True when list-price monthly savings < $50 */
   isLowSavings: boolean;
 }
 
@@ -74,9 +81,11 @@ export const METERLINE_COMMITTED_DISCOUNT = 0.2;
 export const ROUTING_EASY_SHARE = 0.35;
 
 /**
- * Returns which quality tiers are safe for a given task and quality preference.
- * Note: `agentic` and `code_generation` never downgrade to `small` (8B) models.
+ * Assumed cache write fraction of cached prefix tokens (5% refresh/write, 95% cache hit).
+ * Accounts for providers that bill 1.25x on cache writes (OpenAI/Anthropic).
  */
+export const CACHE_WRITE_REFRESH_SHARE = 0.05;
+
 export function allowedTiersFor(
   taskType: TaskType,
   quality: QualityRequirement
@@ -93,7 +102,6 @@ export function allowedTiersFor(
   return ["frontier", "mid", "small"];
 }
 
-/** Computes raw monthly list cost (USD) for a model with no caching or batch. */
 export function computeRawMonthlyCost(
   model: LlmModel,
   requestsPerMonth: number,
@@ -118,7 +126,7 @@ function clamp01(val: number): number {
 /**
  * Applies optimization levers sequentially so savings are NEVER double-counted:
  * 1. Model downgrade (cheapest model in allowed quality tiers)
- * 2. Prompt caching (on the selected model's input prefix, if supported)
+ * 2. Prompt caching (on the selected model's input prefix, accounting for cache write + read)
  * 3. Batch pricing (on the remaining post-cache cost for batch-eligible requests)
  * 4. Routing (only if `must_stay_frontier` on chat/rag_qa/summarisation: route 35% easy prompts to cheapest small model)
  * 5. Meterline committed capacity (flat 20% off the optimised list-price spend)
@@ -126,7 +134,11 @@ function clamp01(val: number): number {
 export function optimizeWorkloadLine(
   line: WorkloadLine
 ): LineOptimizationResult {
-  const currentModel = findModelById(line.modelId) ?? MODELS[0];
+  const currentModel = findModelById(line.modelId);
+  if (!currentModel) {
+    throw new Error(`Unknown modelId: ${line.modelId}`);
+  }
+
   const prefixShare = clamp01(line.repeatedPrefixShare);
   const batchShare = clamp01(line.batchEligibleShare);
 
@@ -153,7 +165,6 @@ export function optimizeWorkloadLine(
     }))
     .sort((a, b) => a.rawCost - b.rawCost);
 
-  // Never "upgrade" to a more expensive model than the user already runs
   const cheapestEligible = ranked[0]?.model ?? currentModel;
   const cheapestRawCost = ranked[0]?.rawCost ?? currentMonthlyCost;
   const recommendedModel =
@@ -171,14 +182,16 @@ export function optimizeWorkloadLine(
     1_000_000;
 
   let cachingSavings = 0;
-  if (
-    prefixShare > 0 &&
-    recommendedModel.cachedInputPer1M !== null &&
-    recommendedModel.cachedInputPer1M < recommendedModel.inputPer1M
-  ) {
-    const perTokenSaving =
-      recommendedModel.inputPer1M - recommendedModel.cachedInputPer1M;
-    cachingSavings = inputMillions * prefixShare * perTokenSaving;
+  if (prefixShare > 0 && recommendedModel.cachedInputPer1M !== null) {
+    const writeRate =
+      recommendedModel.cacheWritePer1M ?? recommendedModel.inputPer1M;
+    const effectiveCachedRate =
+      CACHE_WRITE_REFRESH_SHARE * writeRate +
+      (1 - CACHE_WRITE_REFRESH_SHARE) * recommendedModel.cachedInputPer1M;
+    const perTokenSaving = recommendedModel.inputPer1M - effectiveCachedRate;
+    if (perTokenSaving > 0) {
+      cachingSavings = inputMillions * prefixShare * perTokenSaving;
+    }
   }
   const afterCachingCost = Math.max(0, afterDowngradeCost - cachingSavings);
 
@@ -223,9 +236,8 @@ export function optimizeWorkloadLine(
         outputMillions * routerTarget.outputPer1M;
       const targetAfterBatch =
         targetFullCost * (1 - batchShare * routerTarget.batchDiscount);
-      const savedOnEasySlice =
+      routingSavings =
         Math.max(0, afterBatchCost - targetAfterBatch) * ROUTING_EASY_SHARE;
-      routingSavings = savedOnEasySlice;
     }
   }
 
@@ -241,6 +253,11 @@ export function optimizeWorkloadLine(
 
   const monthlySavings = Math.max(0, currentMonthlyCost - optimisedMonthlyCost);
   const annualSavings = monthlySavings * 12;
+  const monthlySavingsWithMeterline = Math.max(
+    0,
+    currentMonthlyCost - withMeterlineMonthlyCost
+  );
+  const annualSavingsWithMeterline = monthlySavingsWithMeterline * 12;
 
   const topThreeOptions: ModelOptionComparison[] = ranked
     .slice(0, 3)
@@ -261,7 +278,8 @@ export function optimizeWorkloadLine(
   }
   if (cachingSavings > 0) reasonParts.push("enable prompt caching");
   if (batchSavings > 0) reasonParts.push("use 24h batch API");
-  if (routingSavings > 0) reasonParts.push("route 35% easy prompts to small model");
+  if (routingSavings > 0)
+    reasonParts.push("route 35% easy prompts to small model");
 
   return {
     lineId: line.id,
@@ -273,6 +291,8 @@ export function optimizeWorkloadLine(
     withMeterlineMonthlyCost,
     monthlySavings,
     annualSavings,
+    monthlySavingsWithMeterline,
+    annualSavingsWithMeterline,
     levers: {
       downgradeSavings,
       cachingSavings,
@@ -305,6 +325,11 @@ export function calculateWorkloadReport(lines: WorkloadLine[]): WorkloadReport {
     totalCurrentMonthlyCost - totalOptimisedMonthlyCost
   );
   const totalAnnualSavings = totalMonthlySavings * 12;
+  const totalMonthlySavingsWithMeterline = Math.max(
+    0,
+    totalCurrentMonthlyCost - totalWithMeterlineMonthlyCost
+  );
+  const totalAnnualSavingsWithMeterline = totalMonthlySavingsWithMeterline * 12;
 
   const totalLevers = results.reduce<LeverBreakdown>(
     (acc, r) => ({
@@ -331,6 +356,8 @@ export function calculateWorkloadReport(lines: WorkloadLine[]): WorkloadReport {
     totalWithMeterlineMonthlyCost,
     totalMonthlySavings,
     totalAnnualSavings,
+    totalMonthlySavingsWithMeterline,
+    totalAnnualSavingsWithMeterline,
     totalLevers,
     isHighSavings: totalMonthlySavings > 1000,
     isLowSavings: totalMonthlySavings < 50,
