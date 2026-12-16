@@ -155,3 +155,25 @@ export function validateIntakePayload(raw: unknown): IntakeValidationResult {
 
   return { ok: true, lines: validated };
 }
+
+/**
+ * Parses raw LLM text as JSON and validates it against the workload schema.
+ * Distinguishes invalid JSON syntax from schema validation failures.
+ */
+export function parseAndValidateIntakeText(content: string): {
+  ok: boolean;
+  lines: ExtractedWorkloadLine[];
+  error?: string;
+} {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(content);
+  } catch {
+    return {
+      ok: false,
+      lines: [],
+      error: "AI output was not valid JSON. Please use the manual form.",
+    };
+  }
+  return validateIntakePayload(parsed);
+}

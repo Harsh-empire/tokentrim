@@ -1,14 +1,19 @@
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { validateIntakePayload } from "@/lib/intake-schema";
+import { parseAndValidateIntakeText } from "@/lib/intake-schema";
 import { MODELS } from "@/lib/models";
 import {
+  INTAKE_MODEL_INPUT_PRICE_PER_M,
+  INTAKE_MODEL_OUTPUT_PRICE_PER_M,
   MAX_INTAKE_INPUT_CHARS,
-  canSpendToday,
-  checkAndRecordRateLimit,
-  recordSpendToday,
+  canSpendInMemory,
+  checkAndRecordMemoryRateLimit,
+  recordSpendInMemory,
 } from "@/lib/rate-limit";
 
-const MODEL_IDS_LIST = MODELS.map((m) => `${m.id} (${m.providerName} ${m.name}, tier=${m.tier})`).join("\n");
+const MODEL_IDS_LIST = MODELS.map(
+  (m) => `${m.id} (${m.providerName} ${m.name}, tier=${m.tier})`
+).join("\n");
 
 export const INTAKE_SYSTEM_PROMPT = `You extract structured LLM workload specifications from a user's plain-English description.
 Return ONLY a valid JSON object with shape:
@@ -35,17 +40,22 @@ ${MODEL_IDS_LIST}
 Rules:
 - If the user mentions GPT-4 / GPT-4o / flagship OpenAI, map to "openai-gpt-6.3-astra"; GPT-4o-mini / small OpenAI -> "openai-gpt-6-luna".
 - If the user omits token counts, estimate reasonable defaults for the task (e.g. chat: 1200 input / 350 output; classification: 400 input / 60 output) and include "avgInputTokens" and "avgOutputTokens" in "inferredFields".
-- If they mention "long system prompt" or "shared context", set repeatedPrefixShare around 0.4–0.6 and list it in "inferredFields" if exact % wasn't given.
+- If they mention "long system prompt" or "shared context", set repeatedPrefixShare around 0.4-0.6 and list it in "inferredFields" if exact % wasn't given.
 - If they mention "nightly", "batch", or "offline", set batchEligibleShare to 1.0 (or 0.8) and list it in "inferredFields" if exact % wasn't given.
 - Never invent extra workloads not implied by the user.`;
 
+export function hashIp(ip: string): string {
+  return createHash("sha256").update(ip).digest("hex");
+}
+
 export async function POST(req: NextRequest) {
-  const ip =
+  const rawIp =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     req.headers.get("x-real-ip") ||
     "unknown";
+  const ipHash = hashIp(rawIp);
 
-  const rateCheck = checkAndRecordRateLimit(ip);
+  const rateCheck = checkAndRecordMemoryRateLimit(ipHash);
   if (!rateCheck.allowed) {
     return NextResponse.json(
       {
@@ -78,7 +88,10 @@ export async function POST(req: NextRequest) {
 
   if (!description) {
     return NextResponse.json(
-      { error: "Please describe your LLM workload first.", fallbackToManual: false },
+      {
+        error: "Please describe your LLM workload first.",
+        fallbackToManual: false,
+      },
       { status: 400 }
     );
   }
@@ -93,36 +106,53 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  const apiKey = (
+    process.env.LLM_API_KEY ||
+    process.env.OPENAI_API_KEY ||
+    ""
+  ).trim();
   if (!apiKey) {
     return NextResponse.json(
       {
         error:
-          "AI intake is currently turned off (no server API key configured). Please fill out the manual form below.",
+          "AI intake is turned off (no LLM_API_KEY configured). Please fill out the manual form below.",
         fallbackToManual: true,
       },
       { status: 503 }
     );
   }
 
-  // Conservative upper-bound estimate per intake call (~$0.002)
-  if (!canSpendToday(0.005)) {
+  const baseUrl = (
+    process.env.LLM_BASE_URL ||
+    "https://generativelanguage.googleapis.com/v1beta/openai"
+  ).replace(/\/+$/, "");
+  const modelName = (
+    process.env.LLM_MODEL ||
+    process.env.OPENAI_INTAKE_MODEL ||
+    "gemini-2.5-flash"
+  ).trim();
+
+  const estimatedUpperCost =
+    (1200 * INTAKE_MODEL_INPUT_PRICE_PER_M +
+      900 * INTAKE_MODEL_OUTPUT_PRICE_PER_M) /
+    1_000_000;
+
+  if (!canSpendInMemory(estimatedUpperCost)) {
     return NextResponse.json(
       {
         error:
-          "Daily AI intake budget ($5/day) has been reached. Please use the manual workload form below.",
+          "Daily AI intake limit has been reached. Please use the manual workload form below.",
         fallbackToManual: true,
       },
       { status: 503 }
     );
   }
 
-  const modelName = process.env.OPENAI_INTAKE_MODEL?.trim() || "gpt-4o-mini";
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12_000);
 
   try {
-    const resp = await fetch("https://api.openai.com/v1/chat/completions", {
+    const resp = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -141,6 +171,17 @@ export async function POST(req: NextRequest) {
       signal: controller.signal,
     });
 
+    if (resp.status === 429) {
+      return NextResponse.json(
+        {
+          error:
+            "Free-tier AI rate limit reached right now. Please use the manual workload form below.",
+          fallbackToManual: true,
+        },
+        { status: 429 }
+      );
+    }
+
     if (!resp.ok) {
       return NextResponse.json(
         {
@@ -156,28 +197,31 @@ export async function POST(req: NextRequest) {
       usage?: { prompt_tokens?: number; completion_tokens?: number };
     };
 
-    // Track conservative spend
     const promptTok = data.usage?.prompt_tokens ?? 600;
     const compTok = data.usage?.completion_tokens ?? 300;
-    recordSpendToday((promptTok * 0.15 + compTok * 0.6) / 1_000_000);
+    const actualCost =
+      (promptTok * INTAKE_MODEL_INPUT_PRICE_PER_M +
+        compTok * INTAKE_MODEL_OUTPUT_PRICE_PER_M) /
+      1_000_000;
+    recordSpendInMemory(actualCost);
 
     const content = data.choices?.[0]?.message?.content;
     if (!content) {
       return NextResponse.json(
         {
-          error: "AI intake returned an empty response. Please use the manual form.",
+          error:
+            "AI intake returned an empty response. Please use the manual form.",
           fallbackToManual: true,
         },
         { status: 502 }
       );
     }
 
-    const parsedJson: unknown = JSON.parse(content);
-    const validation = validateIntakePayload(parsedJson);
+    const validation = parseAndValidateIntakeText(content);
     if (!validation.ok) {
       return NextResponse.json(
         {
-          error: `AI output failed schema validation (${validation.error}). Please use the manual form.`,
+          error: validation.error,
           fallbackToManual: true,
         },
         { status: 422 }

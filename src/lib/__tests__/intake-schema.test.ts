@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { validateIntakePayload } from "../intake-schema";
+import {
+  parseAndValidateIntakeText,
+  validateIntakePayload,
+} from "../intake-schema";
 
 describe("intake-schema validation", () => {
   it("accepts a valid multi-line JSON payload from the LLM", () => {
@@ -90,5 +93,11 @@ describe("intake-schema validation", () => {
     expect(res.ok).toBe(true);
     expect(res.lines[0].repeatedPrefixShare).toBe(1);
     expect(res.lines[0].batchEligibleShare).toBe(0);
+  });
+
+  it("returns a clear error when LLM output is not valid JSON", () => {
+    const res = parseAndValidateIntakeText("Here is your JSON: {broken");
+    expect(res.ok).toBe(false);
+    expect(res.error).toMatch(/not valid JSON/);
   });
 });
