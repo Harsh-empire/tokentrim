@@ -74,3 +74,11 @@ begin
   return new_calls;
 end;
 $$;
+
+grant usage on schema public to service_role;
+grant select, insert on table public.reports to service_role;
+grant select, insert on table public.leads to service_role;
+grant select, insert, update on table public.llm_usage to service_role;
+grant select, insert, update on table public.ip_rate_limits to service_role;
+grant execute on function public.increment_llm_usage(date, numeric) to service_role;
+grant execute on function public.increment_ip_rate_limit(text, timestamptz) to service_role;

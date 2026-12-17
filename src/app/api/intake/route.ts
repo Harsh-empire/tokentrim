@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
   const modelName = (
     process.env.LLM_MODEL ||
     process.env.OPENAI_INTAKE_MODEL ||
-    "gemini-2.5-flash"
+    "gemini-3.5-flash-lite"
   ).trim();
 
   const estimatedUpperCost =
