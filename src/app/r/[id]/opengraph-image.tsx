@@ -73,8 +73,8 @@ export default async function OpenGraphImage({
           </div>
         </div>
 
-        <div style={{ fontSize: "22px", color: "#94a3b8" }}>
-          Free LLM Cost Optimizer &bull; Report #{id}
+        <div style={{ display: "flex", fontSize: "22px", color: "#94a3b8" }}>
+          {`Free LLM Cost Optimizer • Report #${id}`}
         </div>
       </div>
     ),
