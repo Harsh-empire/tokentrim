@@ -69,7 +69,7 @@ flowchart LR
 
 ## 5. What I Would Change for 10,000 Reports/Day
 
-1. **Move rate limiting to Redis/Upstash:** Replacing the per-request Postgres `increment_ip_rate_limit` RPC with sliding-window counters in Redis cuts rate-limit latency from ~50–100ms to <5ms and avoids write contention on Postgres.
+1. **Move rate limiting to Redis/Upstash:** Replacing the per-request Postgres `increment_ip_rate_limit` RPC with sliding-window counters in Redis typically lowers per-request rate-limit latency and avoids write contention on Postgres.
 2. **Cache `/r/[id]` and OG images at the edge:** Reports are immutable once created, so adding `Cache-Control: public, max-age=31536000, immutable` on `/r/[id]/opengraph-image` and caching report reads with `"use cache"` eliminates repeated Supabase queries for shared links.
 3. **Queue transactional emails:** Offload Resend calls in `/api/lead` to a background queue (e.g., Inngest/QStash) with retries so slow email API responses never block the user's form submission.
 4. **LLM intake scaling:** Move `POST /api/intake` to a paid tier or multi-provider fallback (Gemini -> OpenAI/Groq) with a strict `$5/day` dollar cap so free-tier RPM limits don't throttle traffic spikes.
@@ -81,4 +81,5 @@ flowchart LR
 - **Resend sandbox mode:** Without a verified custom sending domain, Resend's `onboarding@resend.dev` sender only delivers emails to the Resend account owner's verified email address. When an external email fails delivery in sandbox mode, `/api/lead` still saves the lead to Supabase (`200`) and displays a friendly notice asking the user to use the **Copy link** button.
 - **Free-tier LLM quotas:** `gemini-3.5-flash-lite` free tier has lower requests-per-minute limits under burst traffic; users fall back to the manual form when `429` occurs.
 - **No user accounts:** Form drafts are saved in browser `localStorage` only, and users access saved reports via their unique `/r/[id]` URL rather than a login dashboard.
+- **Free-tier Supabase inactivity pause:** Supabase free-tier projects pause after 7 days of inactivity, which would cause fail-closed `503` responses on intake, report saving, and lead capture; a daily GitHub Actions cron workflow (`.github/workflows/keepalive.yml`) pings a live report route to keep the database active.
 - **Synthetic/list-price benchmark assumptions:** Savings calculations use published list token prices and fixed heuristic assumptions (e.g., `25%` cache-write refresh overhead `CACHE_WRITE_REFRESH_SHARE = 0.25`) documented in `PRICING_SOURCES.md` and `MODEL_TIERS.md`.
