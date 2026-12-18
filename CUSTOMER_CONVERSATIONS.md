@@ -9,22 +9,22 @@
 - **Identifier:** Participant 1 (initials omitted at respondent's request)
 - **Role:** Student
 - **Company stage:** None (individual builder)
-- **Pays for API usage?:** No paid APIs currently; uses Gemini with a Google subscription and OpenCode free models (previously tried ChatGPT API via OpenRouter at `$30/m` for their website).
-- **Approximate monthly LLM spend:** `$0/month` currently (`"it's completely free for me"`); previously `"$30/m"` on OpenRouter.
-- **Format:** LinkedIn text chat, 12 messages exchanged over ~39 minutes (asynchronous, Dec 15, 2026)
+- **Pays for API usage?:** No paid APIs currently; uses Gemini subscription and OpenCode free models (previously `$30/m` on OpenRouter ChatGPT API).
+- **Approximate monthly LLM spend:** `$0/month` currently (`"it's completely free for me"`); previously `"$30/m"`.
+- **Format:** LinkedIn text chat, 12 messages over ~39 min (asynchronous, Dec 15, 2026)
 
 ### Direct Quotes
 - `"I do use API keys sometimes to build things using AI. I simply handover my key to AI and it does the rest of the things"`
 - `"I basically try to Automate my daily work like doing Content Research and Content Creation For that I use Antigravity Hydrogen Model these days and when the limit is over I switch to Opencode for mode Free Models like Deepseek V4 Flash and MiMo 4"`
 - `"I use the Gemini with Google Subscription and OpenCode is Free so it's completely free for me"`
 - `"I tried ChatGPT API using Openrouter once for my Website back then it use to cost $30/m"`
-- When asked if they knew about prompt caching or batch pricing, replied: `"nope"` (confirmed in follow-up).
+- Asked about prompt caching or batch pricing, replied: `"nope"` (confirmed in follow-up).
 
 ### Most Surprising Thing They Said
-Even as someone who previously spent `$30/m` on OpenRouter ChatGPT API and automates daily content research and creation, they had no awareness of prompt caching or batch pricing (`"nope"`), and now avoid variable API bills completely by switching between free-tier model limits.
+Despite previously spending `$30/m` on OpenRouter and automating daily work, they had no awareness of caching or batch pricing (`"nope"`), and now avoid API bills by rotating free-tier limits.
 
 ### What it changed in my product:
-Added a note under the workload form clarifying that TokenTrim is for pay-per-token API usage—if you only use a flat subscription or free models, your bill won't change (`src/app/page.tsx`).
+Added a note under the form clarifying TokenTrim is for pay-per-token API usage, not flat subscriptions or free models (`src/app/page.tsx`).
 
 ---
 
@@ -55,8 +55,8 @@ Added a note under the workload form clarifying that TokenTrim is for pay-per-to
 ## Conversation 3 — Participant 3 (anonymized; declined initials)
 
 - **Identifier:** Participant 3 (initials omitted at respondent's request)
-- **Role:** Freelancer & pre-placement intern at Oblytech
-- **Company stage:** Intern at Oblytech / freelance automation work
+- **Role:** Freelancer & pre-placement intern at a software company
+- **Company stage:** Intern at a software company / freelance automation work
 - **Pays for API usage?:** Uses `gemini 2.5 flash lite` for `n8n` workflows and free models by Grok; wrote `"Monthly 20 dlr"`.
 - **Approximate monthly LLM spend:** `"Monthly 20 dlr"` (`"dlr"` written by respondent)
 - **Format:** WhatsApp text chat, 12 messages exchanged over ~46 minutes (asynchronous, Dec 17, 2026)
