@@ -284,6 +284,11 @@ export default function HomePage() {
                 All cost math runs deterministically from published per-1M-token
                 prices.
               </p>
+              <p className="mt-1 text-xs text-slate-600">
+                TokenTrim is for pay-per-token API usage. If you only use a flat
+                subscription (like a $20/month plan) or free models, your bill
+                won&apos;t change.
+              </p>
             </div>
             <button
               type="button"
