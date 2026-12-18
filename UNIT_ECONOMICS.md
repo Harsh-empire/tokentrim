@@ -32,10 +32,10 @@ All unit economics below are early-stage planning **assumptions** (to be replace
 - **Blended CAC (`derived`):** `$29,250 ÷ 21 customers = $1,392.86 ≈ $1,393`.
 - **LTV:CAC ratio (`derived`):** `$14,400 ÷ $1,393 = 10.34 ≈ 10.3:1`.
 - **Channel-wise CAC (`derived` / `assumption`):**
-  - *LinkedIn/WhatsApp direct outreach:* `30` DMs × `~15 min` each = `7.5` founder hours (`$187.50` at `$25/hr`) (`assumption` + `derived`).
+  - *LinkedIn/WhatsApp direct outreach:* `30` DMs × `~15 min` each = `7.5` founder hours (`$187.50` at `$25/hr`) → `20` reports × `20%` × `10%` × `20%` = `0.08` customers (`derived`) → **`$2,344` CAC** (`$187.50 ÷ 0.08`, `derived`).
   - *Community posts (`Show HN`, `r/LLMDevs`, `r/SaaS`, `n8n` forum):* `60` founder hours (`$1,500`) → `1,200` visitors → `0.96` customers (`1,200 × 0.08%`) → **`~$1,563` CAC** (`$1,500 ÷ 0.96`).
   - *Shareable `/r/[id]` + OG image loop:* **`$0` marginal cost** (`derived`).
-  - *Meterline existing customer base (opt-in benchmarks):* a few founder hours per account (`assumption`).
+  - *Meterline existing customer base (opt-in benchmarks):* `5` founder hours per account at `$25/hour` = `$125` (`assumption`), with `25%` of accounts converting (`assumption`) → **`$500` CAC** (`$125 ÷ 0.25`, `derived`).
 
 ## 4. What Would Have to Be True for $1M ARR (18 Months)
 - **`~1,458` visitors/month** sustained over 18 months (`26,250` total).
