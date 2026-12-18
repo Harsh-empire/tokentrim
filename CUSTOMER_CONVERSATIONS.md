@@ -57,7 +57,7 @@ Added a note under the workload form clarifying that TokenTrim is for pay-per-to
 - **Identifier:** Participant 3 (initials omitted at respondent's request)
 - **Role:** Freelancer & pre-placement intern at a software company
 - **Company stage:** Intern at a software company / freelance automation work
-- **Pays for API usage?:** Uses `gemini 2.5 flash lite` for `n8n` workflows and free models by Grok; wrote `"Monthly 20 dlr"`.
+- **Pays for API usage?:** Yes — pay-per-use Gemini API (`gemini 2.5 flash lite`) for `n8n` workflows (clarified in follow-up); also tried free models by Grok, and wrote `"Monthly 20 dlr"`.
 - **Approximate monthly LLM spend:** `"Monthly 20 dlr"` (`"dlr"` written by respondent)
 - **Format:** WhatsApp text chat, 12 messages exchanged over ~46 minutes (asynchronous, Dec 17, 2026)
 
