@@ -32,9 +32,16 @@ All unit economics below are early-stage planning **assumptions** (to be replace
 - **Blended CAC (`derived`):** `$29,250 ÷ 21 customers = $1,392.86 ≈ $1,393`.
 - **LTV:CAC ratio (`derived`):** `$14,400 ÷ $1,393 = 10.34 ≈ 10.3:1`.
 - **Channel-wise CAC (`derived` / `assumption`):**
+  - *LinkedIn/WhatsApp direct outreach:* `30` DMs × `~15 min` each = `7.5` founder hours (`$187.50` at `$25/hr`) (`assumption` + `derived`).
   - *Community posts (`Show HN`, `r/LLMDevs`, `r/SaaS`, `n8n` forum):* `60` founder hours (`$1,500`) → `1,200` visitors → `0.96` customers (`1,200 × 0.08%`) → **`~$1,563` CAC** (`$1,500 ÷ 0.96`).
   - *Shareable `/r/[id]` + OG image loop:* **`$0` marginal cost** (`derived`).
   - *Meterline existing customer base (opt-in benchmarks):* a few founder hours per account (`assumption`).
 
-## 4. Sensitivity Check
+## 4. What Would Have to Be True for $1M ARR (18 Months)
+- **`~1,458` visitors/month** sustained over 18 months (`26,250` total).
+- **`~1.2` new paid customers/month** (`21 ÷ 18`).
+- **`20%` call-to-paid close rate** (`105` booked calls → `21` customers).
+- **`24`-month average retention** at **`$4,000/month`** routed spend (`15%` gross margin).
+
+## 5. Sensitivity Check
 If every funnel conversion rate is cut in half (`0.10 × 0.10 × 0.05 × 0.10 = 0.005%`, or `1/16` of the base rate), reaching 21 customers would require **`16×` more visitors** (`26,250 × 16 = 420,000` visitors over 18 months, or `~23,333` visitors/month). This shows the plan is fragile if top-of-funnel conversion underperforms.
