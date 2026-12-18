@@ -3,6 +3,15 @@
 import React, { useState } from "react";
 import { WorkloadReport } from "@/lib/cost-engine";
 
+const PRICING_SOURCES = [
+  { provider: "OpenAI", url: "https://openai.com/api/pricing/", checked: "2026-12-15" },
+  { provider: "Anthropic", url: "https://www.anthropic.com/pricing", checked: "2026-12-15" },
+  { provider: "Google (Gemini)", url: "https://ai.google.dev/gemini-api/docs/pricing", checked: "2026-12-15" },
+  { provider: "Mistral AI", url: "https://mistral.ai/technology/#pricing", checked: "2026-12-15" },
+  { provider: "DeepSeek", url: "https://api-docs.deepseek.com/quick_start/pricing", checked: "2026-12-15" },
+  { provider: "Groq (Llama)", url: "https://console.groq.com/docs/models", checked: "2026-12-15" },
+];
+
 function fmtUsd(val: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -207,6 +216,41 @@ export function ResultsView({ report, reportId }: ResultsViewProps) {
           </div>
         ))}
       </div>
+
+      {/* How we calculate this (Trust Panel) */}
+      <details className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
+        <summary className="cursor-pointer font-semibold text-slate-900">
+          How we calculate this (pricing sources &amp; methodology)
+        </summary>
+        <div className="mt-3 space-y-2">
+          <p>
+            All figures are estimates from published list prices and
+            deterministic sequential math (downgrade &rarr; prompt caching
+            &rarr; 24h batch &rarr; routing &rarr; Meterline 20% discount), not
+            guarantees.
+          </p>
+          <ul className="space-y-1">
+            {PRICING_SOURCES.map((src) => (
+              <li key={src.provider}>
+                <span className="font-medium text-slate-900">
+                  {src.provider}:
+                </span>{" "}
+                <a
+                  href={src.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline hover:text-slate-900"
+                >
+                  {src.url}
+                </a>{" "}
+                <span className="text-slate-500">
+                  (checked {src.checked})
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </details>
     </section>
   );
 }
