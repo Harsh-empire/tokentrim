@@ -20,3 +20,10 @@
 **Learned:** Fresh Supabase tables created via raw SQL require explicit `GRANT` statements for `service_role` when accessed through PostgREST, and `next/og` (Satori) requires explicit `display: "flex"` or a single text child inside any `<div>` containing dynamic expressions.
 **Stuck on:** Initial `503` responses across all production API routes due to missing `service_role` grants and a deprecated Gemini model ID, plus a `500` on `/r/[id]/opengraph-image`; resolved all three and verified 6/6 live checks passing.
 **Tomorrow:** Complete the 3rd customer conversation (`CUSTOMER_CONVERSATIONS.md`) and write the remaining product/GTM documentation (`GTM.md`, `UNIT_ECONOMICS.md`, `LANDING_COPY.md`, `METRICS.md`, `RETRO.md`) plus README screenshots.
+
+## Day 4 — 2026-12-18
+**Hours worked:** 0.75 (12:25–12:55 IST & 14:02–14:05 IST)
+**Shipped today:** Shipped three UI improvements directly driven by the customer interviews: a collapsible "How we calculate this" trust panel with pricing source URLs and last-checked dates on `ResultsView.tsx`, plain-English helper text under the `Cached %` and `Batch %` inputs, and a note clarifying that TokenTrim targets pay-per-token API usage rather than flat subscriptions (`src/app/page.tsx`). Wrote `CUSTOMER_CONVERSATIONS.md` (with verbatim quotes and product changes), `GTM.md`, and `UNIT_ECONOMICS.md` (with labeled assumptions, derived formulas, and sensitivity check).
+**Learned:** Interviewing builders on flat `$20/month` subscriptions or free tiers confirmed that TokenTrim's real target buyer—a startup engineer paying `$1k–$20k/month` on pay-per-token APIs—is still an unvalidated hypothesis, and that users rely on transparent pricing sources before trusting savings estimates.
+**Stuck on:** Two of the three interviewees were not paying per-token API bills; resolved by documenting that honestly in `GTM.md` as an unvalidated hypothesis and adding a clear scope note above the calculator form.
+**Tomorrow:** Write `LANDING_COPY.md`, `METRICS.md`, and `RETRO.md`, add README screenshots, and do a final end-to-end polish before submission.
