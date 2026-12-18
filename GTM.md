@@ -3,7 +3,7 @@
 ## 1. Target User (Unvalidated Hypothesis)
 I am targeting a **founding engineer or CTO at a seed or Series A SaaS startup (5–30 engineers)** that already has an AI feature in production and spends **`$1,000–$20,000/month`** on pay-per-token LLM APIs. Typically, the team picked a flagship model at launch and never revisited model tiers, prompt caching, or batch pricing.
 
-*Honest note:* My first 3 conversations were with individual builders on free models or flat subscriptions (`$20/month`). The buyer I am targeting—a startup engineer with a `$1k–$20k/month` API bill—is a **hypothesis I have not yet validated**.
+*Honest note:* My first 3 conversations were with individual builders (two on free models or a flat `$20/month` subscription, and one paying `"Monthly 20 dlr"` on pay-per-use Gemini API for `n8n` workflows). The buyer I am targeting—a startup engineer with a `$1k–$20k/month` API bill—is still a **hypothesis I have not yet validated**.
 
 ## 2. The Trigger Moment & Search Intent
 Teams look for a tool like TokenTrim when:
