@@ -499,6 +499,9 @@ export default function HomePage() {
                           }
                           className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm"
                         />
+                        <p className="mt-1 text-[11px] leading-snug text-slate-500">
+                          A repeated system prompt can be reused at a lower price.
+                        </p>
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-slate-700">
@@ -518,6 +521,9 @@ export default function HomePage() {
                           }
                           className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm"
                         />
+                        <p className="mt-1 text-[11px] leading-snug text-slate-500">
+                          Requests that can wait up to 24 hours get a discount where the provider offers one.
+                        </p>
                       </div>
                     </div>
                   </div>
