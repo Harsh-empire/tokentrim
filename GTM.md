@@ -20,12 +20,19 @@ At that moment, they search for terms like `"reduce OpenAI API cost"`, `"LLM cos
 ## 4. First 100 Users in 30 Days ($0 Paid Budget)
 Here, a **"user"** is someone who completes a workload calculation (`100` reports in 30 days, targeting `~500` total visits, `~20` captured emails, and `~2` booked calls, matching the `20% / 20% / 10%` funnel in `UNIT_ECONOMICS.md`):
 
-- **Week 1 (~100 visits, ~20 reports, ~4 emails, 0–1 call, 1 shared link with ≥10 visits):** Follow up with my 3 interviewees and message 30 direct engineering contacts on LinkedIn and WhatsApp.
-- **Week 2 (~40 reports):** Publish a concrete worked teardown (`"$5k/month support bot: where the waste actually is"`) on `Show HN`, `r/LLMDevs`, and `r/SaaS`.
-- **Week 3 (~25 reports):** Share an X thread and an `n8n` community post demonstrating how 24-hour batch pricing and prompt caching cut automation workflow bills.
-- **Week 4 (~15 reports):** Rely on organic sharing of `/r/[id]` report links and `1200×630` Open Graph preview cards in team Slack/Discord channels.
+- **Week 1:** Follow up with my 3 interviewees and message 30 direct engineering contacts on LinkedIn and WhatsApp (`~20` reports).
+- **Week 2:** Publish an **illustrative example** teardown (`"$5k/month support bot: where the waste actually is"`) on `Show HN`, `r/LLMDevs`, and `r/SaaS` (`~40` reports).
+- **Week 3:** Share an X thread and an `n8n` community post demonstrating how 24-hour batch pricing and prompt caching cut automation workflow bills (`~25` reports).
+- **Week 4:** Rely on organic sharing of `/r/[id]` report links and `1200×630` Open Graph preview cards in team Slack/Discord channels (`~15` reports).
 
 *Note: These weekly targets are planning assumptions, not measured traffic.*
 
-## 5. Channel Only Meterline Can Use
+## 5. What Good Week-1 Numbers Look Like
+- **Visits:** `~100`
+- **Completed reports:** `~20`
+- **Captured emails:** `~4`
+- **Booked calls:** `0–1`
+- **Viral signal:** At least `1` shared `/r/[id]` report link generating `≥10` visits
+
+## 6. Channel Only Meterline Can Use
 Inside Meterline's existing LLM gateway dashboard, Meterline can surface real-time overspend alerts and **opt-in, anonymized peer benchmarks** (*"teams with similar workloads spend X% less"*), using actual gateway traffic data (with explicit customer consent) that no standalone calculator has access to.
