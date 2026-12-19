@@ -7,9 +7,14 @@ TokenTrim is a free web app built for Meterline that helps engineering teams and
 
 ## Screenshots
 
-- Plain-English AI Intake & Workload Form: `docs/screenshots/01-intake.png` (TODO)
-- Optimization Results, Lever Breakdown & Trust Panel: `docs/screenshots/02-results.png` (TODO)
-- Shareable `/r/[id]` Report & Dynamic `1200×630` OG Image: `docs/screenshots/03-share-og.png` (TODO)
+### 1. Plain-English AI Intake & Inferred Fields
+![Plain-English AI Intake](docs/screenshots/01-intake.png)
+
+### 2. Optimization Results & Lever Breakdown
+![Optimization Results](docs/screenshots/02-results.png)
+
+### 3. Shareable Report Dynamic OG Image (`1200×630`)
+![Dynamic OG Image](docs/screenshots/03-share-og.png)
 
 ## Quick Start
 
