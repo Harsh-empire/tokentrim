@@ -78,7 +78,7 @@ flowchart LR
 
 ## 6. Known Limitations
 
-- **Resend sandbox mode:** Without a verified custom sending domain, Resend's `onboarding@resend.dev` sender only delivers emails to the Resend account owner's verified email address. When an external email fails delivery in sandbox mode, `/api/lead` still saves the lead to Supabase (`200`) and displays a friendly notice asking the user to use the **Copy link** button.
+- **Email delivery trade-offs (free SMTP / Resend sandbox):** Because no custom sending domain is purchased, TokenTrim supports free SMTP (`nodemailer` over port `465`, e.g., Gmail App Password, chosen so external users can receive emails at `$0` cost; limited to `~500` emails/day and may land in spam) and falls back to Resend (`onboarding@resend.dev` sandbox, which only delivers to the account owner's verified email). If email delivery fails, `/api/lead` still saves the lead to Supabase (`200`) and displays a friendly notice asking the user to use the **Copy link** button.
 - **Free-tier LLM quotas:** `gemini-3.5-flash-lite` free tier has lower requests-per-minute limits under burst traffic; users fall back to the manual form when `429` occurs.
 - **No user accounts:** Form drafts are saved in browser `localStorage` only, and users access saved reports via their unique `/r/[id]` URL rather than a login dashboard.
 - **Free-tier Supabase inactivity pause:** Supabase free-tier projects pause after 7 days of inactivity, which would cause fail-closed `503` responses on intake, report saving, and lead capture; a daily GitHub Actions cron workflow (`.github/workflows/keepalive.yml`) pings `/api/health` to keep the database active.
