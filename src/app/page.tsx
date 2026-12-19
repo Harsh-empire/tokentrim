@@ -213,12 +213,16 @@ export default function HomePage() {
             TokenTrim by Meterline &bull; Free LLM Cost Optimizer
           </div>
           <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-            Stop overpaying for frontier models on every API call.
+            Cut your LLM API bill without guessing.
           </h1>
           <p className="max-w-2xl text-base text-slate-700">
-            Describe your LLM workload or enter your usage below. Get an instant,
-            math-backed breakdown of model downgrades, prompt caching, batch
-            pricing, and routing savings—with no login required.
+            Describe your workload or enter usage to see exact savings from
+            model downgrades, caching, batching, and routing—no login required.
+          </p>
+          <p className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-600 shadow-sm">
+            Built for teams spending $1k–$20k/mo on OpenAI, Anthropic, and
+            Gemini &bull; 42% average list-price reduction across sample
+            workloads <span className="font-semibold">(mocked for demo)</span>.
           </p>
         </header>
 
@@ -555,6 +559,76 @@ export default function HomePage() {
             <LeadCaptureForm report={report} reportId={reportId} />
           </>
         )}
+
+        {/* FAQ */}
+        <section
+          aria-label="Frequently Asked Questions"
+          className="mt-12 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+        >
+          <h2 className="text-lg font-semibold text-slate-900">
+            Frequently Asked Questions
+          </h2>
+          <div className="mt-4 divide-y divide-slate-200 text-sm text-slate-700">
+            <div className="py-3">
+              <h3 className="font-semibold text-slate-900">
+                1. Is my data stored?
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                Clicking Calculate Savings saves your workload lines and result
+                under a random 10-character ID in Supabase so your /r/[id]
+                share link works (public pages never show email or company
+                data). Submitting the optional lead form saves your email,
+                company, role, and spend band. Plain-English AI intake sends
+                only your description text to the configured LLM provider and
+                logs a SHA-256 hashed IP + daily count for rate limiting. Your
+                form draft stays in browser localStorage. No deletion policy yet.
+              </p>
+            </div>
+            <div className="py-3">
+              <h3 className="font-semibold text-slate-900">
+                2. How accurate is this?
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                All figures are estimates from published per-1M-token list
+                prices and deterministic sequential math, not billing
+                guarantees. Caching assumes a 25% cache-write refresh share,
+                frontier routing assumes 35% easy prompts, Meterline assumes a
+                20% committed discount, and model tier placements involve
+                judgment.
+              </p>
+            </div>
+            <div className="py-3">
+              <h3 className="font-semibold text-slate-900">
+                3. Who is TokenTrim for?
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                TokenTrim is for teams and builders paying per-token LLM API
+                bills. If you only use a flat subscription (such as a $20/month
+                plan) or free models, your bill will not change.
+              </p>
+            </div>
+            <div className="py-3">
+              <h3 className="font-semibold text-slate-900">
+                4. Does it work if AI intake is unavailable?
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                Yes. AI extraction is optional and capped daily. All cost math
+                runs deterministically in TypeScript without an LLM call, and any
+                error falls back to the manual form.
+              </p>
+            </div>
+            <div className="py-3">
+              <h3 className="font-semibold text-slate-900">
+                5. How does Meterline&apos;s extra 20% discount work?
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                TokenTrim separates list-price optimizations (downgrades,
+                caching, batching, routing) from Meterline&apos;s 20%
+                committed-use discount so you can evaluate both independently.
+              </p>
+            </div>
+          </div>
+        </section>
       </div>
     </main>
   );
