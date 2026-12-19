@@ -44,11 +44,10 @@ Reviewing AI-generated code caught four real bugs in this repo:
 
 ---
 
-## 5. Self-Ratings (`1–10`) — `TODO` (Fill In Yourself)
-*(Draft — replace every `TODO` score with your own rating and rewrite the reasoning in your own words)*
+## 5. Self-Ratings (`1–10`)
 
-- **Discipline:** `TODO / 10` — I stayed within scope by keeping cost calculations deterministic in TypeScript, writing unit tests before trusting changes, and shipping incremental commits across five days while honestly logging batched sessions and assumptions.
-- **Code quality:** `TODO / 10` — The codebase separates pricing data, deterministic cost math, schema validation, rate limiting, and email transport into small, typed modules covered by 22 Vitest tests, strict ESLint, and `next typegen && tsc --noEmit`.
-- **Design sense:** `TODO / 10` — The UI keeps Plain-English intake optional, highlights `Inferred` fields clearly, surfaces honest `<$50` and `>$1,000` banners, and adds a collapsible pricing-source trust panel without cluttering the form.
-- **Problem-solving:** `TODO / 10` — When live deployment hit `42501` Supabase permissions, a deprecated Gemini model ID, a Satori `500` on OG images, and Resend sandbox limits, I diagnosed each root cause directly and shipped targeted fixes.
-- **Product thinking:** `TODO / 10` — Interviewing builders on flat `$20/month` plans and one pay-per-use `n8n` user led me to clarify who TokenTrim is for, explain batch/caching in plain English, and treat the `$1k–$20k/month` startup buyer as an unvalidated hypothesis.
+- **Discipline:** `8 / 10` — I stayed within scope by keeping cost calculations deterministic in TypeScript, writing unit tests before trusting changes, and shipping incremental commits across five days while honestly logging batched sessions and assumptions.
+- **Code quality:** `8 / 10` — The codebase separates pricing data, deterministic cost math, schema validation, rate limiting, and email transport into small, typed modules covered by 22 Vitest tests, strict ESLint, and `next typegen && tsc --noEmit`.
+- **Design sense:** `7 / 10` — The UI keeps Plain-English intake optional, highlights `Inferred` fields clearly, surfaces honest `<$50` and `>$1,000` banners, and adds a collapsible pricing-source trust panel without cluttering the form.
+- **Problem-solving:** `8 / 10` — When live deployment hit `42501` Supabase permissions, a deprecated Gemini model ID, a Satori `500` on OG images, and Resend sandbox limits, I diagnosed each root cause directly and shipped targeted fixes.
+- **Product thinking:** `7 / 10` — Interviewing builders on flat `$20/month` plans and one pay-per-use `n8n` user led me to clarify who TokenTrim is for, explain batch/caching in plain English, and treat the `$1k–$20k/month` startup buyer as an unvalidated hypothesis.
