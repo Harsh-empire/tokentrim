@@ -10,8 +10,10 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping live report route (reads from Supabase)
+      - name: Ping /api/health (trivial Supabase read)
+        env:
+          APP_URL: ${{ vars.APP_URL || 'https://tokentrim-ten.vercel.app' }}
         run: |
-          status=$(curl -s -o /dev/null -w "%{http_code}" https://tokentrim-ten.vercel.app/r/B8IUs8r1ME)
+          status=$(curl -s -o /dev/null -w "%{http_code}" "${APP_URL}/api/health")
           echo "Keepalive HTTP status: $status"
           test "$status" = "200"
