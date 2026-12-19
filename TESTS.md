@@ -1,6 +1,6 @@
 # Automated Tests
 
-**Total tests:** 19 unit tests across 5 Vitest files (`src/lib/__tests__/`).
+**Total tests:** 22 unit tests across 6 Vitest files (`src/lib/__tests__/`).
 
 ## How to Run
 
@@ -42,7 +42,7 @@ npm run lint && npm run typecheck && npm test
 
 ---
 
-## 3. Other Tests (7 tests)
+## 3. Other Tests (10 tests)
 
 ### Rate Limit & Daily Cap (`src/lib/__tests__/rate-limit.test.ts` — 3 tests)
 
@@ -65,3 +65,11 @@ npm run lint && npm run typecheck && npm test
 | Test Name | What It Covers |
 |---|---|
 | `calls increment_ip_rate_limit with p_ip_hash and p_bucket_hour` | Mocks Supabase client and verifies `POST /api/lead` calls `increment_ip_rate_limit` with the exact `p_ip_hash` and `p_bucket_hour` ISO timestamp arguments. |
+
+### Email Delivery (`src/lib/__tests__/email.test.ts` — 3 tests)
+
+| Test Name | What It Covers |
+|---|---|
+| `uses SMTP when SMTP_HOST, SMTP_USER, and SMTP_PASS are set` | Verifies `sendReportEmail()` prefers SMTP via `nodemailer` when SMTP credentials are configured, even if `RESEND_API_KEY` is also present. |
+| `uses Resend when only RESEND_API_KEY is set` | Verifies `sendReportEmail()` falls back to Resend when SMTP env vars are absent. |
+| `returns emailSent: false without throwing when transport fails` | Confirms `sendReportEmail()` catches transport errors and returns `{ emailSent: false, reason: "send_failed" }` so the lead-save request never fails. |
