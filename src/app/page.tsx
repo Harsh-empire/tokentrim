@@ -350,10 +350,14 @@ export default function HomePage() {
 
                   <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <div>
-                      <label className="block text-xs font-medium text-slate-700">
+                      <label
+                        htmlFor={`${line.id}-provider`}
+                        className="block text-xs font-medium text-slate-700"
+                      >
                         Provider
                       </label>
                       <select
+                        id={`${line.id}-provider`}
                         value={currentModel.provider}
                         onChange={(e) => {
                           const nextProvider = e.target.value as ProviderId;
@@ -377,10 +381,14 @@ export default function HomePage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-slate-700">
+                      <label
+                        htmlFor={`${line.id}-model`}
+                        className="block text-xs font-medium text-slate-700"
+                      >
                         Current Model{badge("modelId")}
                       </label>
                       <select
+                        id={`${line.id}-model`}
                         value={line.modelId}
                         onChange={(e) =>
                           updateLine(line.id, { modelId: e.target.value })
@@ -396,10 +404,14 @@ export default function HomePage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-slate-700">
+                      <label
+                        htmlFor={`${line.id}-requests`}
+                        className="block text-xs font-medium text-slate-700"
+                      >
                         Requests / month{badge("requestsPerMonth")}
                       </label>
                       <input
+                        id={`${line.id}-requests`}
                         type="number"
                         min={1}
                         value={line.requestsPerMonth}
@@ -413,10 +425,14 @@ export default function HomePage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-slate-700">
+                      <label
+                        htmlFor={`${line.id}-task`}
+                        className="block text-xs font-medium text-slate-700"
+                      >
                         Task Type{badge("taskType")}
                       </label>
                       <select
+                        id={`${line.id}-task`}
                         value={line.taskType}
                         onChange={(e) =>
                           updateLine(line.id, {
@@ -437,10 +453,14 @@ export default function HomePage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-slate-700">
+                      <label
+                        htmlFor={`${line.id}-input-tokens`}
+                        className="block text-xs font-medium text-slate-700"
+                      >
                         Avg Input Tokens{badge("avgInputTokens")}
                       </label>
                       <input
+                        id={`${line.id}-input-tokens`}
                         type="number"
                         min={1}
                         value={line.avgInputTokens}
@@ -454,10 +474,14 @@ export default function HomePage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-slate-700">
+                      <label
+                        htmlFor={`${line.id}-output-tokens`}
+                        className="block text-xs font-medium text-slate-700"
+                      >
                         Avg Output Tokens{badge("avgOutputTokens")}
                       </label>
                       <input
+                        id={`${line.id}-output-tokens`}
                         type="number"
                         min={1}
                         value={line.avgOutputTokens}
@@ -471,10 +495,14 @@ export default function HomePage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-slate-700">
+                      <label
+                        htmlFor={`${line.id}-quality`}
+                        className="block text-xs font-medium text-slate-700"
+                      >
                         Quality Requirement{badge("qualityRequirement")}
                       </label>
                       <select
+                        id={`${line.id}-quality`}
                         value={line.qualityRequirement}
                         onChange={(e) =>
                           updateLine(line.id, {
@@ -496,10 +524,14 @@ export default function HomePage() {
 
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="block text-xs font-medium text-slate-700">
+                        <label
+                          htmlFor={`${line.id}-cached`}
+                          className="block text-xs font-medium text-slate-700"
+                        >
                           Cached %{badge("repeatedPrefixShare")}
                         </label>
                         <input
+                          id={`${line.id}-cached`}
                           type="number"
                           min={0}
                           max={100}
@@ -518,10 +550,14 @@ export default function HomePage() {
                         </p>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-700">
+                        <label
+                          htmlFor={`${line.id}-batch`}
+                          className="block text-xs font-medium text-slate-700"
+                        >
                           Batch %{badge("batchEligibleShare")}
                         </label>
                         <input
+                          id={`${line.id}-batch`}
                           type="number"
                           min={0}
                           max={100}
