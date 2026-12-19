@@ -15,13 +15,13 @@ Every model in `src/lib/models.ts` (18 models across 6 providers) is assigned a 
 | **DeepSeek** | `DeepSeek-V4-Pro` | `DeepSeek-V4.1-Flash` | `DeepSeek-V4-Lite` | https://api-docs.deepseek.com/quick_start/pricing |
 | **Groq (Llama)** | *(none in catalog)* | `Llama 3.3 70B SpecDec`, `Llama 3.3 70B Versatile` | `Llama 3.1 8B Instant` | https://console.groq.com/docs/models |
 
-*(Benchmark note: https://www.swebench.com/ returned HTTP 200 and supports `code_generation`/`agentic` tiering; https://lmarena.ai/ returned HTTP 403 to automated checks so category leaderboard links are marked `TODO(verify)` manually in browser.)*
+*(Benchmark note: https://www.swebench.com/ returned HTTP 200 for `code_generation`/`agentic`, and https://arena.ai/leaderboard (formerly `lmarena.ai`) was verified live in browser for overall/chat rankings; all 6 provider docs URLs above returned HTTP 200.)*
 
 ---
 
 ## Per-Task-Type Placements & Sources
 
-### 1. Chat (`chat`) — Leaderboard: `TODO(verify)` (`https://lmarena.ai/`)
+### 1. Chat (`chat`) — Leaderboard: https://arena.ai/leaderboard
 - **Frontier (`must_stay_frontier`):** `GPT-6.3 Astra` (https://platform.openai.com/docs/models), `Claude Opus 5.5` (https://docs.anthropic.com/en/docs/about-claude/models), `Gemini Pro` (https://ai.google.dev/gemini-api/docs/models), `Mistral Large 4` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4-Pro` (https://api-docs.deepseek.com/quick_start/pricing).
 - **Mid (`good_enough`):** `GPT-6.2 Sol` (https://platform.openai.com/docs/models), `Claude Sonnet 5.5` (https://docs.anthropic.com/en/docs/about-claude/models), `Gemini 3.8 Flash` (https://ai.google.dev/gemini-api/docs/models), `Mistral Large 3` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4.1-Flash` (https://api-docs.deepseek.com/quick_start/pricing), `Llama 3.3 70B SpecDec` & `Llama 3.3 70B Versatile` (https://console.groq.com/docs/models).
 - **Small (`cheapest_that_works` / 35% easy-prompt routing):** `GPT-6 Luna` (https://platform.openai.com/docs/models), `Claude Haiku 5.5` (https://docs.anthropic.com/en/docs/about-claude/models), `Gemini 3.1 Flash-Lite` (https://ai.google.dev/gemini-api/docs/models), `Mistral Small 4` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4-Lite` (https://api-docs.deepseek.com/quick_start/pricing), `Llama 3.1 8B Instant` (https://console.groq.com/docs/models).
