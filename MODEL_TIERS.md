@@ -1,23 +1,58 @@
 # Model Quality Tiers
 
-Every model in `src/lib/models.ts` is assigned to a quality tier (`frontier`, `mid`, `small`) and mapped to supported task types. The cost engine only recommends a downgrade if the candidate model's tier meets the user's `qualityRequirement` for that `taskType`.
+Every model in `src/lib/models.ts` (18 models across 6 providers) is assigned a canonical quality tier (`frontier`, `mid`, `small`). The deterministic cost engine (`src/lib/cost-engine.ts`) only recommends a model downgrade if the candidate meets the user's `qualityRequirement` for that `taskType`—and caps `agentic` and `code_generation` at `mid` tier (never recommending `small` models).
 
-## Quality Requirement Mapping
+---
 
-| User Quality Requirement | Allowed Model Tiers | Rationale |
-| :--- | :--- | :--- |
-| `must_stay_frontier` | `frontier` only | Sensitive reasoning, complex code, or high-stakes agentic workflows where latency/cost cannot trade off frontier capability. |
-| `good_enough` | `frontier`, `mid` | Production chatbots, RAG/Q&A, and summarisation where mid-tier models deliver strong quality at 3–10x lower cost. |
-| `cheapest_that_works` | `frontier`, `mid`, `small` | Classification, extraction, tagging, and simple routing where small models match accuracy at a fraction of the price. |
+## Catalog Tier Summary (Matches `src/lib/models.ts`)
 
-## Task-Type Suitability & Sources
+| Provider | Frontier | Mid | Small | Verified Model Docs Source |
+| :--- | :--- | :--- | :--- | :--- |
+| **OpenAI** | `GPT-6.3 Astra` | `GPT-6.2 Sol` | `GPT-6 Luna` | https://openai.com/api/ |
+| **Anthropic** | `Claude Opus 5.5` | `Claude Sonnet 5.5` | `Claude Haiku 5.5` | https://www.anthropic.com/claude |
+| **Google (Gemini)** | `Gemini Pro` | `Gemini 3.8 Flash` | `Gemini 3.1 Flash-Lite` | https://ai.google.dev/gemini-api/docs/models |
+| **Mistral AI** | `Mistral Large 4` | `Mistral Large 3` | `Mistral Small 4` | https://docs.mistral.ai/getting-started/models/models_overview/ |
+| **DeepSeek** | `DeepSeek-V4-Pro` | `DeepSeek-V4.1-Flash` | `DeepSeek-V4-Lite` | https://api-docs.deepseek.com/quick_start/pricing |
+| **Groq (Llama)** | *(none in catalog)* | `Llama 3.3 70B SpecDec`, `Llama 3.3 70B Versatile` | `Llama 3.1 8B Instant` | https://console.groq.com/docs/models |
 
-- **Chat / RAG Q&A / Summarisation:** Mid-tier models (`GPT-6.2 Sol`, `Claude Sonnet 5.5`, `Gemini 3.8 Flash`, `Mistral Large 3`, `DeepSeek-V4.1-Flash`, `Llama 3.3 70B`) perform strongly on general instruction-following and grounded retrieval benchmarks (Chatbot Arena / LMSYS & provider model cards: https://lmarena.ai/, https://openai.com/api/, https://www.anthropic.com/claude, https://ai.google.dev/gemini-api/docs/models).
-- **Classification / Extraction:** Small models (`GPT-6 Luna`, `Claude Haiku 5.5`, `Gemini 3.1 Flash-Lite`, `Mistral Small 4`, `Llama 3.1 8B Instant`) reliably follow JSON/schema classification prompts (structured outputs documentation: https://platform.openai.com/docs/guides/structured-outputs, https://docs.mistral.ai/).
-- **Code Generation & Agentic / Multi-step:** Flagship (`frontier`) models remain recommended when `must_stay_frontier` is selected, while `good_enough` allows strong `mid` models (`Claude Sonnet 5.5`, `GPT-6.2 Sol`, `DeepSeek-V4.1-Flash`). Small (`8B`/lite) models are excluded from `agentic` and `code_generation` recommendations even under `cheapest_that_works` because multi-step tool calling degrades sharply on 8B-class models.
+*(Note: Public leaderboard benchmarks like `https://lmarena.ai/` returned HTTP 403 to automated checks — `TODO(verify)` manually in browser for leaderboard rankings; all 6 provider docs URLs above returned HTTP 200.)*
 
-## Judgment Calls
+---
 
-1. **Excluding `small` models from `agentic` and `code_generation`:** Even if a user selects `cheapest_that_works`, recommending an 8B model for multi-step agentic tool calling creates silent reliability failures. The cost engine caps downgrades for `agentic` and `code_generation` at `mid` tier.
-2. **Routing split assumption (35% easy / 65% frontier):** When `must_stay_frontier` is selected on `chat`, `rag_qa`, or `summarisation`, we assume 35% of incoming prompts are simple greetings, FAQ lookups, or short confirmations that a router can safely send to a `small` model while keeping 65% on the user's `frontier` model.
-3. **DeepSeek off-peak vs. peak:** We store DeepSeek's peak rates as the conservative baseline list price and model off-peak scheduling as its 50% batch/off-peak lever.
+## Per-Task-Type Placements & Sources
+
+### 1. Chat (`chat`)
+- **Frontier (`must_stay_frontier`):** `GPT-6.3 Astra` (https://openai.com/api/), `Claude Opus 5.5` (https://www.anthropic.com/claude), `Gemini Pro` (https://ai.google.dev/gemini-api/docs/models), `Mistral Large 4` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4-Pro` (https://api-docs.deepseek.com/quick_start/pricing).
+- **Mid (`good_enough`):** `GPT-6.2 Sol` (https://openai.com/api/), `Claude Sonnet 5.5` (https://www.anthropic.com/claude), `Gemini 3.8 Flash` (https://ai.google.dev/gemini-api/docs/models), `Mistral Large 3` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4.1-Flash` (https://api-docs.deepseek.com/quick_start/pricing), `Llama 3.3 70B SpecDec` & `Llama 3.3 70B Versatile` (https://console.groq.com/docs/models).
+- **Small (`cheapest_that_works` / 35% easy-prompt routing):** `GPT-6 Luna` (https://openai.com/api/), `Claude Haiku 5.5` (https://www.anthropic.com/claude), `Gemini 3.1 Flash-Lite` (https://ai.google.dev/gemini-api/docs/models), `Mistral Small 4` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4-Lite` (https://api-docs.deepseek.com/quick_start/pricing), `Llama 3.1 8B Instant` (https://console.groq.com/docs/models).
+- **Where I used judgment:** Placed `Llama 3.3 70B SpecDec` and `Llama 3.3 70B Versatile` in `mid` rather than `frontier` so `must_stay_frontier` never silently downgrades flagship chat workloads to 70B open-weight models; assumed 35% of `must_stay_frontier` chat prompts are simple greetings/FAQs safe for `small` routing.
+
+### 2. Classification & Extraction (`classification_extraction`)
+- **Frontier (`must_stay_frontier`):** `GPT-6.3 Astra` (https://openai.com/api/), `Claude Opus 5.5` (https://www.anthropic.com/claude), `Gemini Pro` (https://ai.google.dev/gemini-api/docs/models), `Mistral Large 4` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4-Pro` (https://api-docs.deepseek.com/quick_start/pricing).
+- **Mid (`good_enough`):** `GPT-6.2 Sol` (https://openai.com/api/), `Claude Sonnet 5.5` (https://www.anthropic.com/claude), `Gemini 3.8 Flash` (https://ai.google.dev/gemini-api/docs/models), `Mistral Large 3` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4.1-Flash` (https://api-docs.deepseek.com/quick_start/pricing), `Llama 3.3 70B SpecDec` & `Llama 3.3 70B Versatile` (https://console.groq.com/docs/models).
+- **Small (`cheapest_that_works`):** `GPT-6 Luna` (https://openai.com/api/), `Claude Haiku 5.5` (https://www.anthropic.com/claude), `Gemini 3.1 Flash-Lite` (https://ai.google.dev/gemini-api/docs/models), `Mistral Small 4` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4-Lite` (https://api-docs.deepseek.com/quick_start/pricing), `Llama 3.1 8B Instant` (https://console.groq.com/docs/models).
+- **Where I used judgment:** Allowed all `small` models under `cheapest_that_works` because structured tagging/JSON extraction with fixed labels is well within 8B/mini model capabilities.
+
+### 3. Summarisation (`summarisation`)
+- **Frontier (`must_stay_frontier`):** `GPT-6.3 Astra` (https://openai.com/api/), `Claude Opus 5.5` (https://www.anthropic.com/claude), `Gemini Pro` (https://ai.google.dev/gemini-api/docs/models), `Mistral Large 4` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4-Pro` (https://api-docs.deepseek.com/quick_start/pricing).
+- **Mid (`good_enough`):** `GPT-6.2 Sol` (https://openai.com/api/), `Claude Sonnet 5.5` (https://www.anthropic.com/claude), `Gemini 3.8 Flash` (https://ai.google.dev/gemini-api/docs/models), `Mistral Large 3` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4.1-Flash` (https://api-docs.deepseek.com/quick_start/pricing), `Llama 3.3 70B SpecDec` & `Llama 3.3 70B Versatile` (https://console.groq.com/docs/models).
+- **Small (`cheapest_that_works`):** `GPT-6 Luna` (https://openai.com/api/), `Claude Haiku 5.5` (https://www.anthropic.com/claude), `Gemini 3.1 Flash-Lite` (https://ai.google.dev/gemini-api/docs/models), `Mistral Small 4` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4-Lite` (https://api-docs.deepseek.com/quick_start/pricing), `Llama 3.1 8B Instant` (https://console.groq.com/docs/models).
+- **Where I used judgment:** Kept `summarisation` eligible for `small` models under `cheapest_that_works` and `35%` easy-prompt routing under `must_stay_frontier`, assuming short/medium documents where extractive summary fidelity is sufficient.
+
+### 4. RAG / Q&A (`rag_qa`)
+- **Frontier (`must_stay_frontier`):** `GPT-6.3 Astra` (https://openai.com/api/), `Claude Opus 5.5` (https://www.anthropic.com/claude), `Gemini Pro` (https://ai.google.dev/gemini-api/docs/models), `Mistral Large 4` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4-Pro` (https://api-docs.deepseek.com/quick_start/pricing).
+- **Mid (`good_enough`):** `GPT-6.2 Sol` (https://openai.com/api/), `Claude Sonnet 5.5` (https://www.anthropic.com/claude), `Gemini 3.8 Flash` (https://ai.google.dev/gemini-api/docs/models), `Mistral Large 3` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4.1-Flash` (https://api-docs.deepseek.com/quick_start/pricing), `Llama 3.3 70B SpecDec` & `Llama 3.3 70B Versatile` (https://console.groq.com/docs/models).
+- **Small (`cheapest_that_works`):** `GPT-6 Luna` (https://openai.com/api/), `Claude Haiku 5.5` (https://www.anthropic.com/claude), `Gemini 3.1 Flash-Lite` (https://ai.google.dev/gemini-api/docs/models), `Mistral Small 4` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4-Lite` (https://api-docs.deepseek.com/quick_start/pricing), `Llama 3.1 8B Instant` (https://console.groq.com/docs/models).
+- **Where I used judgment:** Grounded Q&A relies on context faithfulness rather than open-ended reasoning, so `mid` models (`good_enough`) handle most production RAG while `small` handles simple retrieved lookups under `cheapest_that_works`.
+
+### 5. Code Generation (`code_generation`)
+- **Frontier (`must_stay_frontier`):** `GPT-6.3 Astra` (https://openai.com/api/), `Claude Opus 5.5` (https://www.anthropic.com/claude), `Gemini Pro` (https://ai.google.dev/gemini-api/docs/models), `Mistral Large 4` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4-Pro` (https://api-docs.deepseek.com/quick_start/pricing).
+- **Mid (`good_enough` and `cheapest_that_works` floor):** `GPT-6.2 Sol` (https://openai.com/api/), `Claude Sonnet 5.5` (https://www.anthropic.com/claude), `Gemini 3.8 Flash` (https://ai.google.dev/gemini-api/docs/models), `Mistral Large 3` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4.1-Flash` (https://api-docs.deepseek.com/quick_start/pricing), `Llama 3.3 70B SpecDec` & `Llama 3.3 70B Versatile` (https://console.groq.com/docs/models).
+- **Small:** *Excluded for `code_generation`.*
+- **Where I used judgment:** Excluded `small` (8B/lite) models even when `cheapest_that_works` is selected because multi-file syntax accuracy and API adherence degrade sharply below `mid` tier.
+
+### 6. Agentic / Multi-Step (`agentic`)
+- **Frontier (`must_stay_frontier`):** `GPT-6.3 Astra` (https://openai.com/api/), `Claude Opus 5.5` (https://www.anthropic.com/claude), `Gemini Pro` (https://ai.google.dev/gemini-api/docs/models), `Mistral Large 4` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4-Pro` (https://api-docs.deepseek.com/quick_start/pricing).
+- **Mid (`good_enough` and `cheapest_that_works` floor):** `GPT-6.2 Sol` (https://openai.com/api/), `Claude Sonnet 5.5` (https://www.anthropic.com/claude), `Gemini 3.8 Flash` (https://ai.google.dev/gemini-api/docs/models), `Mistral Large 3` (https://docs.mistral.ai/getting-started/models/models_overview/), `DeepSeek-V4.1-Flash` (https://api-docs.deepseek.com/quick_start/pricing), `Llama 3.3 70B SpecDec` & `Llama 3.3 70B Versatile` (https://console.groq.com/docs/models).
+- **Small:** *Excluded for `agentic`.*
+- **Where I used judgment:** Multi-step tool calling compounds small error rates across steps, so `cost-engine.ts` enforces a `mid` tier floor for `agentic` workloads and disables small-model routing under `must_stay_frontier`.
