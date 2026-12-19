@@ -3,7 +3,7 @@
 TokenTrim is a free web app built for Meterline that helps engineering teams and builders paying per-token LLM API bills see what they spend today and estimate how much they can save via model downgrades, prompt caching, 24-hour batch pricing, small-model routing, and committed-use discounts. If you only use flat subscriptions (like a `$20/month` plan) or free models, your bill will not change.
 
 - **Live URL:** https://tokentrim-ten.vercel.app
-- **Demo video:** TODO (60–90s walkthrough link)
+- **Demo video:** https://drive.google.com/file/d/1tjeMWXskBmhTzVNYZ3Nf5tCONA09CZsY/view?usp=sharing
 
 ## Screenshots
 
