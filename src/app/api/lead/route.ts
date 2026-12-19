@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Resend } from "resend";
 import { z } from "zod";
+import { sendReportEmail } from "../../../lib/email";
 import { hashIp } from "../../../lib/ip";
 import { getHourBucketIso } from "../../../lib/rate-limit";
 import { getSupabaseServerClient } from "../../../lib/supabase";
@@ -99,9 +99,9 @@ export async function POST(req: NextRequest) {
 
   const origin = req.nextUrl.origin;
   const reportUrl = reportId ? `${origin}/r/${reportId}` : origin;
-  const resendKey = process.env.RESEND_API_KEY?.trim();
+  const delivery = await sendReportEmail(email, reportUrl);
 
-  if (!resendKey) {
+  if (delivery.reason === "not_configured") {
     return NextResponse.json({
       saved: true,
       emailSent: false,
@@ -110,49 +110,18 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  try {
-    const resend = new Resend(resendKey);
-    const fromAddress =
-      process.env.RESEND_FROM_EMAIL?.trim() ||
-      "TokenTrim <onboarding@resend.dev>";
-
-    const { error: emailErr } = await resend.emails.send({
-      from: fromAddress,
-      to: email,
-      subject: "Your TokenTrim LLM Cost Optimization Report",
-      html: `
-        <div style="font-family: sans-serif; line-height: 1.6; color: #0f172a;">
-          <h2>Your TokenTrim Optimization Report</h2>
-          <p>Thanks for using TokenTrim by Meterline.</p>
-          <p>You can view or share your full breakdown anytime at:</p>
-          <p><a href="${reportUrl}">${reportUrl}</a></p>
-          <p style="color: #475569; font-size: 13px;">
-            Note: All recommendations keep your workload on models that meet your quality setting.
-          </p>
-        </div>
-      `,
-    });
-
-    if (emailErr) {
-      return NextResponse.json({
-        saved: true,
-        emailSent: false,
-        message:
-          "Your details are saved! We could not send the email right now (sandbox restriction or provider error), so please use Copy link above.",
-      });
-    }
-
-    return NextResponse.json({
-      saved: true,
-      emailSent: true,
-      message: "Sent! Check your inbox for your TokenTrim report link.",
-    });
-  } catch {
+  if (!delivery.emailSent) {
     return NextResponse.json({
       saved: true,
       emailSent: false,
       message:
-        "Your details are saved! Email delivery failed temporarily, so please use Copy link above.",
+        "Your details are saved! We could not send the email right now, so please use Copy link above.",
     });
   }
+
+  return NextResponse.json({
+    saved: true,
+    emailSent: true,
+    message: "Sent! Check your inbox for your TokenTrim report link.",
+  });
 }
