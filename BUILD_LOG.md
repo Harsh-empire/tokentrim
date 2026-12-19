@@ -27,3 +27,10 @@
 **Learned:** Interviewing builders on flat `$20/month` subscriptions or free tiers confirmed that TokenTrim's real target buyer—a startup engineer paying `$1k–$20k/month` on pay-per-token APIs—is still an unvalidated hypothesis, and that users rely on transparent pricing sources before trusting savings estimates.
 **Stuck on:** Two of the three interviewees were not paying per-token API bills; resolved by documenting that honestly in `GTM.md` as an unvalidated hypothesis and adding a clear scope note above the calculator form.
 **Tomorrow:** Write `LANDING_COPY.md`, `METRICS.md`, and `RETRO.md`, add README screenshots, and do a final end-to-end polish before submission.
+
+## Day 5 — 2026-12-19
+**Hours worked:** 0.25 (10:01–10:15 IST)
+**Shipped today:** Created `LANDING_COPY.md` (7-word hero headline, 20-word subheadline, mocked social proof label, and 5-question FAQ grounded in the codebase) and applied it to `src/app/page.tsx`. Added `METRICS.md` (weekly qualified calls booked North Star, 3 input metrics, Supabase instrumentation plan, and 200-report direction threshold), rewrote `MODEL_TIERS.md` with per-task-type placements and verified `200 OK` provider documentation URLs, added `GET /api/health` + updated `.github/workflows/keepalive.yml` to ping `/api/health` daily, and added free SMTP email delivery via `nodemailer` (`src/lib/email.ts`, 3 unit tests in `email.test.ts` bringing the suite to `22` passing tests) with updated docs.
+**Learned:** Separating email transport selection into `src/lib/email.ts` makes it easy to unit-test SMTP preference, Resend fallback, and failure isolation without touching Supabase in tests, and verifying provider doc URLs caught a `403` bot check on `lmarena.ai`.
+**Stuck on:** Resend's sandbox mode blocks sending to external addresses without a paid custom domain; resolved by adding an optional `$0` SMTP provider via `nodemailer` while preserving Resend and graceful lead-save fallback.
+**Tomorrow:** Set up optional Gmail SMTP in Vercel (if desired), capture live screenshots and a 60–90s demo video for `README.md`, write `RETRO.md`, run Lighthouse + final verification, and submit.
