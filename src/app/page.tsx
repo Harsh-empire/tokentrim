@@ -216,7 +216,7 @@ export default function HomePage() {
             Cut your LLM API bill without guessing.
           </h1>
           <p className="max-w-2xl text-base text-slate-700">
-            Describe your workload or enter usage to see exact savings from
+            Describe your workload or enter usage to see estimated savings from
             model downgrades, caching, batching, and routing—no login required.
           </p>
           <p className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-600 shadow-sm">
@@ -249,6 +249,11 @@ export default function HomePage() {
               placeholder="Describe your models, monthly volume, prompt length, and tasks..."
               className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
             />
+            <p className="text-[11px] text-slate-500">
+              Your description is sent to Google&apos;s Gemini API (free tier,
+              which may use inputs to improve Google products). Don&apos;t paste
+              secrets or personal data.
+            </p>
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="submit"
@@ -579,9 +584,11 @@ export default function HomePage() {
                 share link works (public pages never show email or company
                 data). Submitting the optional lead form saves your email,
                 company, role, and spend band. Plain-English AI intake sends
-                only your description text to the configured LLM provider and
-                logs a SHA-256 hashed IP + daily count for rate limiting. Your
-                form draft stays in browser localStorage. No deletion policy yet.
+                only your description text to Google&apos;s Gemini API (free
+                tier, which may use inputs to improve Google products—don&apos;t
+                paste secrets or personal data) and logs a SHA-256 hashed IP +
+                daily count for rate limiting. Your form draft stays in browser
+                localStorage. No deletion policy yet.
               </p>
             </div>
             <div className="py-3">
@@ -591,7 +598,7 @@ export default function HomePage() {
               <p className="mt-1 text-xs leading-relaxed text-slate-600">
                 All figures are estimates from published per-1M-token list
                 prices and deterministic sequential math, not billing
-                guarantees. Caching assumes a 25% cache-write refresh share,
+                guarantees. Caching assumes a 5% cache-write refresh share,
                 frontier routing assumes 35% easy prompts, Meterline assumes a
                 20% committed discount, and model tier placements involve
                 judgment.
