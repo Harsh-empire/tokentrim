@@ -1,9 +1,15 @@
 # TokenTrim — LLM Cost Optimizer
 
-TokenTrim is a free web app built for Meterline that helps engineering teams and founders see what they spend on LLM APIs today and how much they can save via model downgrades, prompt caching, batch pricing, routing, and committed-use discounts.
+TokenTrim is a free web app built for Meterline that helps engineering teams and builders paying per-token LLM API bills see what they spend today and estimate how much they can save via model downgrades, prompt caching, 24-hour batch pricing, small-model routing, and committed-use discounts. If you only use flat subscriptions (like a `$20/month` plan) or free models, your bill will not change.
 
 - **Live URL:** https://tokentrim-ten.vercel.app
-- **Status:** Day 3 full-stack features complete (cost engine, Plain-English intake, Supabase RLS persistence, shareable `/r/[id]` reports with dynamic OG image, and lead capture with Resend email).
+- **Demo video:** TODO (60–90s walkthrough link)
+
+## Screenshots
+
+- Plain-English AI Intake & Workload Form: `docs/screenshots/01-intake.png` (TODO)
+- Optimization Results, Lever Breakdown & Trust Panel: `docs/screenshots/02-results.png` (TODO)
+- Shareable `/r/[id]` Report & Dynamic `1200×630` OG Image: `docs/screenshots/03-share-og.png` (TODO)
 
 ## Quick Start
 
@@ -12,6 +18,21 @@ npm install
 cp .env.example .env.local
 npm run dev
 ```
+
+Run checks:
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+## Deploy (Vercel + Supabase)
+
+1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql) in the **SQL Editor** (creates `reports`, `leads`, `llm_usage`, `ip_rate_limits`, atomic RPCs, and explicit `service_role` grants with RLS enabled).
+2. Import the repository into Vercel and add the environment variables listed below in **Project Settings → Environment Variables**.
+3. Deploy from `main` (GitHub Actions CI runs `lint`, `typecheck`, and `vitest`, and `.github/workflows/keepalive.yml` pings `/api/health` daily to prevent Supabase free-tier inactivity pausing).
 
 ## Environment Variables
 
@@ -22,12 +43,12 @@ See `.env.example` for all required and optional keys:
 - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`: Server-only Supabase credentials (RLS enabled on all tables, no public policies).
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`: Optional free SMTP email delivery via `nodemailer` (e.g., Gmail App Password on port `465`). Preferred over Resend when set so external users can receive report links without a custom domain.
 - `RESEND_API_KEY`, `RESEND_FROM_EMAIL`: Fallback transactional email delivery for `/api/lead` when SMTP is not configured.
+- `NEXT_PUBLIC_APP_URL`: Canonical base URL for Open Graph / `metadataBase` tags (defaults to `https://tokentrim-ten.vercel.app`).
 
-Run checks:
+## Decisions
 
-```bash
-npm run lint
-npm run typecheck
-npm test
-npm run build
-```
+1. **LLM only for intake; deterministic TypeScript for all cost math:** LLMs hallucinate arithmetic and pricing, so `POST /api/intake` only parses plain English into validated JSON (`422` on invalid JSON) while `src/lib/cost-engine.ts` runs 100% deterministic sequential lever calculations (`downgrade -> caching -> batch -> routing -> Meterline 20%`).
+2. **Free-tier Gemini via an OpenAI-compatible endpoint:** Using `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` keeps AI intake at `$0` today (`gemini-3.5-flash-lite`) while making a switch to OpenAI or Groq a single env-var change.
+3. **Daily calls cap instead of a dollar cap for free-tier intake:** Since free-tier Gemini costs `$0`, `DAILY_CALLS_CAP=200` bounds abuse directly (while keeping `DAILY_SPEND_CAP_USD = 5.0` ready if switched to a paid model).
+4. **Fail-closed Supabase rate limiting (`service_role` only, RLS enabled):** Storing hashed IP limits and daily counts in Supabase with atomic SQL RPCs ensures Vercel serverless cold starts cannot bypass limits; if Supabase is unreachable, intake fails closed and routes users to the manual form.
+5. **Free Gmail SMTP (`nodemailer`) over Resend sandbox:** Without a custom domain, Resend's sandbox sender only delivers to the account owner's email; adding optional SMTP lets external users receive `/r/[id]` links at `$0` cost (limited to `~500` emails/day, may land in spam), while always saving the lead even if email fails.
